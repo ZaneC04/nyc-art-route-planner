@@ -24,3 +24,10 @@ TO BUILD
 
 DAY: Nov 16 (hello world + health), routers get added as they are built.
 """
+from fastapi import FastAPI
+
+app = FastAPI(title="NYC Art Route Planner")
+
+@app.get('/health')
+def health():
+   return {'status': 'ok'}
