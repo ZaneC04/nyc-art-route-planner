@@ -1,0 +1,24 @@
+# secrets
+.env
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# node
+node_modules/
+frontend/dist/
+
+# downloaded / generated data (rebuild with scripts/download_data.sh)
+data/raw/*
+!data/raw/.gitkeep
+otp/data/*
+!otp/data/.gitkeep
+!otp/data/build-config.json
+!otp/data/router-config.json
+
+# editor / OS
+.vscode/
+.DS_Store

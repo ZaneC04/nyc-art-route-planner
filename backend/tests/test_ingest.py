@@ -1,0 +1,14 @@
+"""backend/tests/test_ingest.py: ingestion + cleaning tests (use data/fixtures, never the network).
+
+TO BUILD (one test each)
+  clean.py
+    - clean_text("NULL") is None; clean_text("  Hi   there ") == "Hi there"
+    - parse_coord: valid pair parses; ("", "") -> None; swapped lat/lng -> None; (0, 0) -> None
+    - parse_date("09/24/2026") == date(2026, 9, 24); parse_date("") is None
+    - make_source_id is stable across calls and differs when any part differs
+  inventory.py / temporary_art.py (with the 20-row fixtures)
+    - rows with bad coordinates are skipped and counted
+    - loading twice gives the same row count (idempotent), second run reports updates not inserts
+    - artist is None (not the string "NULL") when the source has no artist
+    - temporary rows get is_temporary=True and parsed installed_on/removed_on
+"""
