@@ -21,3 +21,10 @@
 #   - Run Alembic migrations with:  docker compose exec api alembic upgrade head
 #   - Run ingestion with:           docker compose exec api python -m ingest.run_ingest
 #   - Consider a non-root USER once everything works (optional).
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt . 
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . . 
+EXPOSE 8000
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
