@@ -1,0 +1,46 @@
+# docker-compose.yml
+# ---------------------------------------------------------------------------
+# Starts the whole backend stack with ONE command:   docker compose up
+# (Express comparison: like a script that starts your node server + your
+#  database + any other service together, each in its own isolated container.)
+#
+# TO BUILD: three services. Fill in the YAML under a top-level `services:` key.
+#
+# 1) db
+#    - image: a PostGIS-enabled Postgres image from Docker Hub (postgis/postgis,
+#      pick a pinned tag, e.g. Postgres 16 + PostGIS 3.4). NOT plain postgres:
+#      plain Postgres has no spatial functions.
+#    - environment: POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB from .env
+#    - volumes: a NAMED volume (e.g. pgdata) mounted at /var/lib/postgresql/data
+#      so data survives `docker compose down`. (Declare it under top-level `volumes:`)
+#    - healthcheck: `pg_isready` so the api waits until the DB accepts connections.
+#    - ports: 5432:5432 (optional, lets you inspect the DB from your host)
+#
+# 2) api
+#    - build: ./backend  (uses backend/Dockerfile)
+#    - env_file: .env
+#    - depends_on: db with condition service_healthy
+#    - ports: 8000:8000  -> http://localhost:8000/docs
+#    - volumes: ./backend:/app for live reload during development
+#    - command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+#    - Inside the compose network the DB host is `db` and OTP host is `otp`
+#      (NOT localhost). DATABASE_URL and OTP_BASE_URL in .env must use those names.
+#
+# 3) otp  (OpenTripPlanner, official image: opentripplanner/opentripplanner)
+#    - image: PIN a release tag chosen during the Nov 19 spike (do not use `latest`;
+#      old guides referencing urbica/otp are obsolete).
+#    - volumes: ./otp/data:/var/opentripplanner   (GTFS zip + clipped OSM .pbf)
+#               ./otp/build-config.json + router-config.json also live in that dir
+#               or are mounted alongside (see otp/README.md)
+#    - environment: JAVA_TOOL_OPTIONS=-Xmx4g (raise/lower to your machine's RAM)
+#    - command: first run builds the graph (--build --save), later runs just
+#      load it (--load). Check the OTP docs for the flags of the tag you pin.
+#    - ports: 8080:8080
+#    - GTFS file name MUST contain "gtfs" (e.g. nyc-subway-gtfs.zip); OSM must be .pbf
+#    - Optional memory limit via deploy.resources so OTP can't starve the DB.
+#
+# FRONTEND is NOT a compose service in the MVP: run `npm run dev` on the host
+# (Vite dev server, port 5173). Only add it here if time allows.
+#
+# Fallback: if OTP is dropped (see docs/decisions.md), remove the `otp` service
+# and set ROUTING_MODE=fallback in .env.

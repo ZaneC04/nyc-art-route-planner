@@ -1,0 +1,18 @@
+# Python dependencies (Express comparison: package.json "dependencies").
+# Pin exact versions (pkg==x.y.z) at first install on Nov 16, then keep them stable.
+
+fastapi            # web framework (≈ express)
+uvicorn[standard]  # server that runs FastAPI (≈ node + nodemon in dev)
+pydantic-settings  # typed env/config loading (≈ dotenv + validation)
+email-validator    # lets pydantic validate email fields
+
+sqlalchemy         # ORM (≈ Sequelize)
+geoalchemy2        # PostGIS column types/functions for SQLAlchemy
+psycopg[binary]    # Postgres driver (v3). DATABASE_URL uses "postgresql+psycopg://"
+alembic            # migrations (≈ Knex/Sequelize migrations)
+
+bcrypt             # password hashing (use directly; passlib has compatibility issues)
+PyJWT              # create/verify JWTs (≈ jsonwebtoken)
+httpx              # HTTP client for calling OTP and downloading data (≈ axios/fetch)
+
+pytest             # tests (≈ jest)
