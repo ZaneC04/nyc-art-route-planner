@@ -9,7 +9,7 @@ TO BUILD
       start_time:  datetime    timezone-aware ISO 8601, e.g. "2026-12-05T10:00:00-05:00".
                                Interpreted in New York time if no offset is given.
                                Transit schedules depend on it; must fall inside the GTFS feed window.
-      title:       str | None  optional. Default generated: "<first name> -> ... -> <last name>"
+      title:       str | None  optional. Default generated: "<first place title> -> ... -> <last place title>"
 
   StepOut
       mode: "WALK" | "SUBWAY" | "BUS"

@@ -6,7 +6,7 @@
 //             If logged in: getFavorites() -> favoriteIds.
 //   Layout: <MapView> filling most of the screen, a side panel with <RouteBuilder>.
 //   Behaviors:
-//     - Click a marker -> popup (PlaceMarker) with name, artist, description and buttons:
+//     - Click a marker -> popup (PlaceMarker) with title, artist, description and buttons:
 //         <FavoriteButton> (only meaningful when logged in; otherwise prompts login)
 //         "Add to route" / "Remove from route" (disabled once 5 are selected)
 //     - Optional: "Search this area" button using the map center -> getPlaces({ near, radius }).

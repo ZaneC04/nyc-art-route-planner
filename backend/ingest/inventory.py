@@ -11,14 +11,15 @@ CSV columns used (exact header names):
 
 TO BUILD   load(db, csv_path) -> LoadSummary(read, inserted, updated, skipped)
   For each row (csv.DictReader, encoding utf-8-sig):
-    name         = clean_text(Title); skip the row if missing
+    title        = clean_text(Title); skip the row if missing
     coords       = parse_coord(Latitude, Longitude); skip + count if None (about 14 rows expected)
     artist       = full_name(Primary Artist First, Middle, Last)
     description  = short readable text from the available bits, e.g.
                    "Statue, bronze. Created 1920. Located at <Location Name>, <Address>."
                    Keep Inscription out or truncated (some are huge multi-line texts).
     artwork_type = clean_text(Artwork Type1)
-    borough      = clean_text(Borough)
+    borough      = normalize_borough(Borough); borough is NOT NULL, so skip + count a row without one
+                   (0 expected: all 780 rows have a standard borough)
     source       = "nyc_pdc_inventory"
     source_id    = make_source_id(Title, Address, Latitude, Longitude)   <- the CSV has no id column
     image_url    = None (no images in this dataset)

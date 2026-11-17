@@ -21,6 +21,13 @@ TO BUILD (pure functions, no DB, easy to unit test with data/fixtures)
   full_name(first, middle, last) -> str | None
       "First Middle Last" skipping NULL parts; None if all parts missing.
 
+  normalize_borough(value: str | None) -> str | None
+      clean_text first; None if blank. Map to one of: "Manhattan", "Brooklyn", "Queens", "Bronx",
+      "Staten Island". Strip a leading "the " ("the Bronx" -> "Bronx"), case-insensitive.
+      Anything naming several boroughs or "All boroughs" (contains "/", ",", or "all") ->
+      "Multiple boroughs". Unknown single values: return them cleaned, don't invent a borough.
+      (places.borough is NOT NULL, so callers skip rows that return None.)
+
   make_source_id(*parts: str) -> str
       Stable id for sources with no id column: sha1 of the lower-cased, stripped parts joined by "|",
       first 16 hex chars. Same input row -> same id on every run (keeps upserts idempotent).

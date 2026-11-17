@@ -21,7 +21,7 @@ TO BUILD
     4. Totals:
            travel_minutes = round(sum(leg.duration_seconds) / 60)
            total_minutes  = travel_minutes + sum(visit_minutes)
-    5. Title default: "A -> B -> C" using place names (truncate if very long).
+    5. Title default: "A -> B -> C" using place titles (truncate if very long).
     6. Persist Route, RouteStops and RouteLegs in ONE db transaction; if any step raises, roll back
        so nothing partial is saved. Record routing_mode on the route.
     7. Return the saved Route (the router converts it to RouteOut).

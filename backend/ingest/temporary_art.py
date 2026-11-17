@@ -11,13 +11,15 @@ CSV columns (exact header names):
 
 TO BUILD   load(db, csv_path) -> LoadSummary(read, inserted, updated, skipped)
   For each row:
-    name         = clean_text(Title); skip if missing
+    title        = clean_text(Title); skip if missing
     coords       = parse_coord(Latitude, Longitude); skip + count when None
                    (about 20 rows, e.g. "various streetlight poles": no single point to map)
     artist       = clean_text(Artist)
     description  = e.g. "<Project Type> at <Site Location>. Presented by <Partner> (<Program/Initiative>, <Year>)."
     artwork_type = clean_text(Project Type)
-    borough      = clean_text(Borough)
+    borough      = normalize_borough(Borough)   <- needed here: 19 of 577 rows have values like
+                   "the Bronx", "All boroughs", "Manhattan/Brooklyn" (7 of those have coordinates).
+                   No blanks. Skip + count a row if the result is None (borough is NOT NULL).
     source       = "nyc_parks_temporary_art"
     source_id    = make_source_id(Title, Site Location, Installation, Latitude, Longitude)
     is_temporary = True

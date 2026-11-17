@@ -21,6 +21,12 @@ Link check run **2026-11-16**. Re-check terms before publishing publicly.
 | MTA bus GTFS (m, b, q, bx, si) | https://rrgtfsfeeds.s3.amazonaws.com/gtfs_m.zip (etc.) | All respond; contents not inspected |
 | MTA elevator status | https://www.mta.info/developers/display-elevators-NYCT | Loads |
 
+## Data quirks (checked 2026-11-16)
+- **Borough:** no blank values in the inventory or temporary art. Temporary art has 19 non-standard values
+  (e.g. "the Bronx", "All boroughs", "Manhattan/Brooklyn"; 7 of them have coordinates), handled by `normalize_borough`.
+- **Coordinates:** inventory 766/780 valid; temporary art 557/577 present. Rows without a usable point are skipped and counted.
+- Missing values appear as the string `"NULL"` in the inventory.
+
 ## Dead / do not use
 - `catalog-old.data.gov/dataset/directory-of-temporary-public-art`: DNS failure.
 - NYC Open Data `zhrf-jnt6` ("Directory of Temporary Public Art"): non-tabular, no downloadable rows.

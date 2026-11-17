@@ -4,6 +4,11 @@ Deadline: everything except slides done by Thanksgiving (Thu Nov 26, 2026).
 Budget: 1-2 hours/day, ~1.5 h average, Nov 16 - Nov 25, Nov 26 is buffer.
 Rule: nothing new starts after Nov 25.
 
+## Progress log
+- **Nov 16:** Part A done (Dockerfile, `docker compose up` with `db` + `api`, `config.py`, `database.py`, `main.py`
+  with `/health`). Models done: `user.py`, `place.py` (13 columns, `idx_places_geom` confirmed). Still open from the
+  Day 1 goal: the other four models, Alembic setup, first migration (tables not created yet).
+
 ## Scope
 
 **MVP (must ship)**
@@ -55,6 +60,9 @@ Never drop: auth, places on map, favorites, a 2-5 stop route with total time.
 ## Data notes (from link check, Nov 16)
 - Inventory: 780 rows, 766 with valid NYC coordinates; no ID column, so build `source_id` from a hash of title + address.
 - Temporary Art: 577 rows, 557 with lat/long; use `Installation`/`Removal` for on-view filtering.
+- Borough: no blanks in either source, so `places.borough` is NOT NULL. Temporary art has 19 non-standard values
+  ("the Bronx", "All boroughs", "Manhattan/Brooklyn"...), normalized in `ingest/clean.py`.
+- Column naming: the place label is `places.title` (not `name`) across the whole app.
 - Subway GTFS feed valid 2026-11-01 to 2027-05-15. Use a trip date in that range when testing OTP.
 - Geofabrik NY extract is ~499 MB; clip with osmium before OTP.
 - Show "© OpenStreetMap contributors" on the map. Do not use MTA logos or maps.

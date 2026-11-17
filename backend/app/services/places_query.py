@@ -8,7 +8,7 @@ TO BUILD
         Use `today` as a PARAMETER (not date.today() inside) so tests can control it.
 
     Without `near`:
-        select the places + lat/lng (ST_Y(geom), ST_X(geom)), order by name, apply limit. distance_m = NULL.
+        select the places + lat/lng (ST_Y(geom), ST_X(geom)), order by title, apply limit. distance_m = NULL.
 
     With `near=(lat, lng)`:
         point = ST_SetSRID(ST_MakePoint(lng, lat), 4326)    <- NOTE: lng FIRST

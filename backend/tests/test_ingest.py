@@ -5,6 +5,8 @@ TO BUILD (one test each)
     - clean_text("NULL") is None; clean_text("  Hi   there ") == "Hi there"
     - parse_coord: valid pair parses; ("", "") -> None; swapped lat/lng -> None; (0, 0) -> None
     - parse_date("09/24/2026") == date(2026, 9, 24); parse_date("") is None
+    - normalize_borough: "the Bronx" -> "Bronx"; "All boroughs", "Manhattan/Brooklyn" and
+      "Queens, Manhattan, Bronx, and Brooklyn" -> "Multiple boroughs"; "NULL"/"" -> None
     - make_source_id is stable across calls and differs when any part differs
   inventory.py / temporary_art.py (with the 20-row fixtures)
     - rows with bad coordinates are skipped and counted

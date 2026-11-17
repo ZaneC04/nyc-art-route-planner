@@ -3,13 +3,13 @@
 TO BUILD
   PlaceOut
       id: int
-      name: str
+      title: str
       artist: str | None
       description: str | None
       image_url: str | None
       lat: float            <- derived from geom (ST_Y); the frontend never sees WKB/WKT
       lng: float            <- derived from geom (ST_X)
-      borough: str | None
+      borough: str                <- never null (NOT NULL column); may be "Multiple boroughs"
       artwork_type: str | None
       source: str
       is_temporary: bool
