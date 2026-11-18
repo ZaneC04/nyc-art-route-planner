@@ -5,7 +5,7 @@ If OTP is dropped, only this file (and fallback.py) change.
 
 TO BUILD
   A small result type shared with fallback.py (a dataclass or TypedDict):
-      LegResult { duration_seconds: int, geometry: list[(lng, lat)] | None, steps: list[dict] }
+      LegResult { duration_seconds: int, geometry: list[(lng, lat)] (>= 2 points, never None), steps: list[dict] }
   where each step matches StepOut in schemas/route.py.
 
   get_leg(from_lat, from_lng, to_lat, to_lng, depart_at: datetime) -> LegResult

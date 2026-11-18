@@ -29,8 +29,14 @@ rows use non-standard values ("the Bronx", "All boroughs", "Manhattan/Brooklyn",
 so ingest runs `normalize_borough`: standard names stay, "the Bronx" -> "Bronx", multi-borough/"All boroughs" ->
 "Multiple boroughs". A row that still ends up without a borough is skipped and counted.
 
+## 2026-11-17: Primary keys named `<entity>_id`; `favorites` keeps a surrogate key
+Primary keys are `user_id`, `place_id`, `favorite_id`, `route_id` and `leg_id` (instead of `id`), and the same names
+are used in URL parameters (`/places/{place_id}`, `/routes/{route_id}`) and JSON fields (`PlaceOut.place_id`, ...), so the
+frontend reads `place.place_id`. `favorites` keeps its own `favorite_id` primary key (nothing references it yet) and
+enforces the real rule with `UNIQUE (user_id, place_id)`; the composite-PK alternative was considered and not used.
+
 ## 2026-11-16: `places` keys and deliberate denormalization
-`places.id` is a surrogate key (what favorites/route_stops reference); `UNIQUE (source, source_id)` is the natural
+`places.place_id` is a surrogate key (what favorites/route_stops reference); `UNIQUE (source, source_id)` is the natural
 candidate key used only by ingestion for idempotent upserts. Both determine the whole row, so the table is still BCNF
 with respect to its keys. Deliberate shortcuts, kept for simplicity/speed: `is_temporary` is derivable from `source`,
 `borough` from `geom`, `source` repeats as a string (no lookup table), and `artist` is a single text field (no
@@ -38,6 +44,39 @@ with respect to its keys. Deliberate shortcuts, kept for simplicity/speed: `is_t
 **Known limitation:** the inventory has no ID column, so `source_id` is a hash of title/address/coordinates. If the city
 edits those fields, a re-ingest inserts a new place instead of updating the old one, orphaning favorites on the old row.
 Acceptable for this project (one-time load); would need a stable upstream id or fuzzy matching in production.
+
+## 2026-11-17: Place-removal policy (documented now, built as a stretch feature)
+If a place is ever removed, routes containing it are repaired, not left broken: a route that would drop below 2 stops
+is deleted; otherwise the stop is removed, positions renumbered 0..N-1, legs re-requested (including the new leg
+bridging the neighbours, e.g. stop 2 of 4 removed -> reroute 1 to 3), and `total_minutes`/titles recomputed.
+**Consequence for the schema:** `route_stops.place_id` and `route_legs.start_place_id/end_place_id` use RESTRICT (no
+`ondelete`), NOT CASCADE. CASCADE would let the database delete the stop before any code could reroute. Only
+`favorites` cascades. The repair runs in one transaction in a future `services/place_removal.py`, deleting the place
+last; if the router fails it rolls back and the place stays. Not in the MVP: nothing deletes places (ingestion only
+inserts/updates), so the case can't occur without adding a delete path. Estimated 2-3 h.
+
+## 2026-11-17: `route_legs` naming and a mandatory path
+`route_legs` columns are `start_place_id` / `end_place_id` (not from/to) and the path column is `geom` (matching
+`places.geom`), exposed in the API as the GeoJSON field `LegOut.geometry`. `geom` is **NOT NULL**: every leg must
+carry a line to draw, so the fallback router must also return one (straight segments, or a 2-point
+origin -> destination line) and OTP legs always have the decoded path. Straight-line fallback geometry is drawn dashed in
+the UI so it reads as an estimate. A CHECK constraint (`start_place_id <> end_place_id`) backs up the API's
+"no duplicate place_ids" rule at the database level.
+
+## 2026-11-17: Alembic setup and the problems it hit
+First migration is `3630a67b3ab6` (creates `CREATE EXTENSION postgis` + six tables). Three things to remember:
+1. **`include_object` ignores every table that has no model**, not just `spatial_ref_sys`. The `postgis/postgis` image also
+   installs the Tiger geocoder and topology add-ons (36 tables in the `tiger` and `topology` schemas); the first
+   autogenerate tried to drop all of them. Rule used: skip a table if it was found in the database (`reflected`) and is
+   not in `target_metadata.tables`. Trade-off: deleting a model later will not auto-generate its `drop_table`; write it by hand.
+2. **GeoAlchemy2 creates the GiST index itself** when it creates a table with a `Geometry` column. Autogenerate also writes an
+   explicit `op.create_index('idx_places_geom', ...)`, which fails with "relation already exists". Both that line and the
+   matching `drop_index` in `downgrade()` were deleted. `route_legs.geom` has `spatial_index=False`, so it gets no index.
+3. **`.env`: `DATABASE_URL`'s password must equal `POSTGRES_PASSWORD`.** Postgres only reads `POSTGRES_PASSWORD` the first time
+   the `pgdata` volume is created, so editing it later does not change the stored password. Fix the URL, not the volume.
+   Compose reads `.env` when a container is created: use `docker compose up -d --force-recreate api` after editing.
+Also: run Alembic as `docker compose exec -u $(id -u):$(id -g) api alembic ...` so generated files are owned by you.
+Check tables with `\dt public.*` (plain `\dt` also lists the `tiger`/`topology` add-on tables).
 
 ## PENDING: OTP vs fallback (decide end of Nov 19)
 Outcome of the 1-day spike: _fill in_ (OTP version/tag, API style GraphQL vs REST, graph build time/memory, or why fallback).

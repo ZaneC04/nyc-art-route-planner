@@ -8,7 +8,7 @@ A bad request body automatically returns 422 with details; you don't write that 
 TO BUILD
   RegisterRequest   { email: EmailStr, password: str (min 8, max 72 chars; bcrypt ignores >72 bytes) }
   LoginRequest      { email: EmailStr, password: str }
-  UserOut           { id: int, email: str, created_at: datetime }     <- NEVER include password_hash
+  UserOut           { user_id: int, email: str, created_at: datetime }     <- NEVER include password_hash
   TokenOut          { access_token: str, token_type: "bearer" }
   Configure UserOut with from_attributes=True so it can be built from a User model.
 """

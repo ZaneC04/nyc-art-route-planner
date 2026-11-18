@@ -1,20 +1,88 @@
-"""backend/migrations/env.py
+from logging.config import fileConfig
 
-Alembic's runtime hook. Alembic imports this file every time you run a migration command.
+from sqlalchemy import engine_from_config
+from sqlalchemy import pool
+from app.config import settings
+from app.database import Base
+import app.models
+from alembic import context
 
-TO BUILD (this is mostly the file `alembic init` generates, with 3 edits):
-  1. Database URL: set it from `app.config.settings.database_url` instead of alembic.ini,
-     e.g. config.set_main_option("sqlalchemy.url", settings.database_url).
-  2. target_metadata: import `Base` from app.database and import app.models so every
-     model class is registered, then set target_metadata = Base.metadata.
-     Without this, `--autogenerate` sees no tables and generates empty migrations.
-  3. PostGIS: Alembic autogenerate tries to manage PostGIS's own internal tables
-     (spatial_ref_sys, etc.). Add an `include_object` filter that ignores them, and make sure the
-     FIRST migration runs `CREATE EXTENSION IF NOT EXISTS postgis;`.
+# this is the Alembic Config object, which provides
+# access to the values within the .ini file in use.
+config = context.config
+config.set_main_option('sqlalchemy.url', settings.database_url)
+# Interpret the config file for Python logging.
+# This line sets up loggers basically.
+if config.config_file_name is not None:
+    fileConfig(config.config_file_name)
 
-FIRST MIGRATION (generate after models exist, then hand-check it):
-  - creates the postgis extension
-  - creates users, places, favorites, routes, route_stops, route_legs
-  - creates a GiST index on places.geom (the nearby search is slow without it)
-  - unique constraint on places (source, source_id) so ingestion can be re-run safely
-"""
+# add your model's MetaData object here
+# for 'autogenerate' support
+# from myapp import mymodel
+# target_metadata = mymodel.Base.metadata
+target_metadata = Base.metadata
+
+# other values from the config, defined by the needs of env.py,
+# can be acquired:
+# my_important_option = config.get_main_option("my_important_option")
+# ... etc.
+
+def include_object(object, name, type_, reflected, compare_to):
+    if type_ == 'table' and reflected and name not in target_metadata.tables:
+        return False
+    return True
+
+
+def run_migrations_offline() -> None:
+    """Run migrations in 'offline' mode.
+
+    This configures the context with just a URL
+    and not an Engine, though an Engine is acceptable
+    here as well.  By skipping the Engine creation
+    we don't even need a DBAPI to be available.
+
+    Calls to context.execute() here emit the given string to the
+    script output.
+
+    """
+    url = config.get_main_option("sqlalchemy.url")
+    context.configure(
+        url=url,
+        target_metadata=target.metadata,
+        literal_binds=True,
+        dialect_opts={"paramstyle": "named"},
+        include_object=include_object
+    )
+
+    with context.begin_transaction():
+        context.run_migrations()
+
+
+def run_migrations_online() -> None:
+    """Run migrations in 'online' mode.
+
+    In this scenario we need to create an Engine
+    and associate a connection with the context.
+
+    """
+    connectable = engine_from_config(
+        config.get_section(config.config_ini_section, {}),
+        prefix="sqlalchemy.",
+        poolclass=pool.NullPool,
+    )
+
+    with connectable.connect() as connection:
+        context.configure(
+            connection=connection, 
+            target_metadata=target_metadata, 
+            include_object=include_object
+        )
+
+        with context.begin_transaction():
+            context.run_migrations()
+
+
+if context.is_offline_mode():
+    run_migrations_offline()
+else:
+    run_migrations_online()

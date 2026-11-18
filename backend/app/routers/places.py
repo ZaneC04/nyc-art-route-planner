@@ -17,10 +17,10 @@ GET /places?near=<lat>,<lng>&radius=<meters>&limit=<n>
     200     : list[PlaceOut]; an empty list [] when nothing matches (NOT a 404).
     422     : malformed `near` (not two numbers), radius <= 0 or > 20000.
 
-GET /places/{id}
-    Path    : id (int)
+GET /places/{place_id}
+    Path    : place_id (int)
     200     : PlaceOut. Expired temporary art is still returned here (it exists, and users may
               have favorited it); only the LIST endpoint hides expired items.
     404     : {"detail": "Place not found"}
-    422     : automatic when id isn't an integer.
+    422     : automatic when place_id isn't an integer.
 """

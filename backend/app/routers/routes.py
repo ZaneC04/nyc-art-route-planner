@@ -15,7 +15,7 @@ POST /routes
               3. save route + stops + legs in ONE transaction (all or nothing)
     201     : RouteOut (full route with stops, legs, steps, geometry, total_minutes)
     401     : not logged in
-    404     : {"detail": "Place not found: <id>"} some place_id doesn't exist
+    404     : {"detail": "Place not found: <place_id>"} some place_id doesn't exist
     422     : automatic for <2 or >5 ids, duplicate ids, bad start_time;
               also {"detail": "No transit route found between '<A>' and '<B>'"} when the router
               returns no itinerary for a leg (e.g. start_time outside the GTFS feed window).
@@ -23,14 +23,14 @@ POST /routes
     502     : {"detail": "Routing service unavailable"} OTP unreachable or returned an error.
               (Tip for the frontend: show a retry message; the API stays up.)
 
-GET /routes/{id}
+GET /routes/{route_id}
     Does    : fetch one saved route with stops and legs, only if it belongs to the current user.
     200     : RouteOut
-    404     : {"detail": "Route not found"}  both when the id doesn't exist AND when it belongs
+    404     : {"detail": "Route not found"}  both when the route_id doesn't exist AND when it belongs
               to someone else (don't reveal that other users' routes exist)
     401     : not logged in
 
 STRETCH (do NOT build in the MVP; document in docs/architecture.md as future work)
     GET    /routes        list the user's saved routes (RouteSummary[])
-    DELETE /routes/{id}   204 on success, 404 if not found/owned
+    DELETE /routes/{route_id}   204 on success, 404 if not found/owned
 """

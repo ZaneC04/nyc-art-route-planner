@@ -22,10 +22,10 @@ TO BUILD
 
   LegOut
       leg_index: int
-      from_place_id: int
-      to_place_id: int
+      start_place_id: int
+      end_place_id: int
       duration_seconds: int
-      geometry: GeoJSON LineString | None   {"type": "LineString", "coordinates": [[lng, lat], ...]}
+      geometry: GeoJSON LineString, NEVER null (built from route_legs.geom)   {"type": "LineString", "coordinates": [[lng, lat], ...]}
                                             (GeoJSON order = lng, lat. Leaflet wants lat, lng, so the
                                              frontend flips it)
       steps: list[StepOut]
@@ -37,8 +37,8 @@ TO BUILD
       arrive_at: datetime
       depart_at: datetime              <- arrive_at + visit_minutes (the "timeline")
 
-  RouteOut  (response of POST /routes and GET /routes/{id})
-      id: int
+  RouteOut  (response of POST /routes and GET /routes/{route_id})
+      route_id: int
       title: str
       start_time: datetime
       total_minutes: int               <- sum(leg minutes) + sum(visit minutes)

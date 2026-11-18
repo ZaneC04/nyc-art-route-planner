@@ -12,7 +12,9 @@
    - Ingestion: NYC Open Data CSVs -> `backend/ingest` -> `places` table. The API never calls the art sources.
    - Browse: map -> `GET /places` -> PostGIS (ST_DWithin on geography, on-view filter).
    - Route: `POST /routes` -> `route_builder` -> `otp_client` (or `fallback`) per leg -> saved route/stops/legs.
-4. **Data model**: users, places, favorites, routes, route_stops, route_legs. Mention the additions
+4. **Data model**: users, places, favorites, routes, route_stops, route_legs. Primary keys are named
+   `<entity>_id` (`user_id`, `place_id`, `favorite_id`, `route_id`, `leg_id`); `route_stops` uses the composite key
+   `(route_id, position)`. The same names appear in URLs (`/places/{place_id}`) and JSON responses. Mention the additions
    beyond the proposal: `places.borough/artwork_type/is_temporary/installed_on/removed_on`,
    `routes.routing_mode`.
 5. **API reference**: table of the MVP endpoints (see the docstrings in `backend/app/routers/`).
@@ -26,6 +28,8 @@
     - The Met as a place (use `/v1.1/search`)
     - Bus GTFS
     - Leg caching
-    - Saved routes list + delete (`GET /routes`, `DELETE /routes/{id}`)
+    - Saved routes list + delete (`GET /routes`, `DELETE /routes/{route_id}`)
+    - Place-removal handling: delete routes left with <2 stops, otherwise renumber, reroute and recalculate
+      (policy and design in decisions.md)
     - Per-place visit time
     - Auto-optimized stop order, shareable links, cafes, live arrivals, accessibility filters

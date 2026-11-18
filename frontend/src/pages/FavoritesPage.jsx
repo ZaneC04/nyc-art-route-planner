@@ -2,7 +2,7 @@
 //
 // TO BUILD
 //   - On mount: getFavorites() -> list (title, artist, borough, type). Empty state: "No favorites yet. Find some on the map."
-//   - Each row: title (link back to the map focused on that place, e.g. /?place=<id>), a remove button
+//   - Each row: title (link back to the map focused on that place, e.g. /?place=<place_id>), a remove button
 //     (removeFavorite then drop it from the list without a full reload).
 //   - Temporary art whose `removed_on` is in the past: show a small "No longer on view" label.
 //   - Optional: "Add to route" next to each row, sending the user to the map with it selected.

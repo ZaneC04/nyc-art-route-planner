@@ -2,7 +2,7 @@
 
 TO BUILD
   PlaceOut
-      id: int
+      place_id: int
       title: str
       artist: str | None
       description: str | None

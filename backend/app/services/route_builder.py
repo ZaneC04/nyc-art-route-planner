@@ -36,4 +36,6 @@ TO BUILD
   (the clock depends on the previous leg, so they can't be parallel anyway).
 
   STRETCH: leg caching to skip OTP for repeated pairs, and per-place visit minutes.
+  STRETCH: services/place_removal.py reuses this module's leg/timeline logic to repair routes when a
+  place is removed (see docs/decisions.md).
 """

@@ -3,8 +3,8 @@
 A route owns its stops (route_stop.py) and legs (route_leg.py).
 
 TO BUILD: class `Route(Base)`, __tablename__ = "routes"
-    id             integer, primary key
-    user_id        FK -> users.id, ON DELETE CASCADE, NOT NULL, indexed
+    route_id       integer, primary key
+    user_id        FK -> users.user_id, ON DELETE CASCADE, NOT NULL, indexed
     title          string, NOT NULL      <- user-supplied, or auto "Stop A -> Stop B -> Stop C"
     start_time     timestamptz, NOT NULL <- when the user leaves the first stop's start
     total_minutes  integer, NOT NULL     <- travel minutes + visit minutes for ALL stops
@@ -15,3 +15,19 @@ TO BUILD: class `Route(Base)`, __tablename__ = "routes"
   Relationships: stops (ordered by position), legs (ordered by leg index);
   cascade delete so removing a route removes both.
 """
+from app.database import Base
+from datetime import datetime
+from sqlalchemy import DateTime, ForeignKey, func
+from sqlalchemy.orm import Mapped, mapped_column
+
+
+class Route(Base):
+  __tablename__ = 'routes'
+
+  route_id: Mapped[int] = mapped_column(primary_key=True)
+  user_id: Mapped[int] = mapped_column(ForeignKey('users.user_id', ondelete="CASCADE"), index=True)
+  title: Mapped[str]
+  start_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+  total_minutes: Mapped[int]
+  routing_mode: Mapped[str] 
+  created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

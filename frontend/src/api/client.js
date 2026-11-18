@@ -14,10 +14,10 @@
 //     login(email, password)               POST /auth/login      -> {access_token}
 //     getMe()                              GET  /auth/me
 //     getPlaces({ near, radius, limit })   GET  /places          -> PlaceOut[]
-//     getPlace(id)                         GET  /places/{id}
+//     getPlace(placeId)                    GET  /places/{place_id}
 //     getFavorites()                       GET  /favorites       -> PlaceOut[]
-//     addFavorite(placeId)                 POST /favorites/{id}
-//     removeFavorite(placeId)              DELETE /favorites/{id}
+//     addFavorite(placeId)                 POST /favorites/{place_id}
+//     removeFavorite(placeId)              DELETE /favorites/{place_id}
 //     createRoute({ placeIds, startTime, title })   POST /routes -> RouteOut
-//     getRoute(id)                         GET  /routes/{id}
+//     getRoute(routeId)                    GET  /routes/{route_id}
 //   Field names in JSON are snake_case (place_ids, start_time); convert at this boundary only.

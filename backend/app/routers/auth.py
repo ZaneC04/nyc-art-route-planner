@@ -10,7 +10,7 @@ POST /auth/register                                 (public)
     Body    : RegisterRequest {email, password}
     Does    : lower-case the email; reject if already registered; bcrypt-hash the password
               (services/security.hash_password); insert the user.
-    201     : UserOut {id, email, created_at}
+    201     : UserOut {user_id, email, created_at}
     409     : {"detail": "Email already registered"}
     422     : automatic. Invalid email, or password shorter than 8 characters.
     Notes   : do NOT log the password. Do NOT auto-login; the client calls /auth/login next.

@@ -4,7 +4,7 @@ One row per artwork/installation. Filled ONLY by the ingestion scripts (backend/
 the API never writes to this table, it only reads it.
 
 TO BUILD: class `Place(Base)`, __tablename__ = "places"
-    id            integer, primary key
+    place_id      integer, primary key
     title         string, NOT NULL                  <- inventory "Title" / temp art "Title" (same word, by design)
     artist        string, nullable                  <- "First Last"; null when the source says NULL
     description   text, nullable                    <- composed from type, material, date, etc.
@@ -44,7 +44,7 @@ class Place(Base):
   __table_args__ = (UniqueConstraint("source", "source_id", name="uq_places_source_source_id"),)
 
 
-  id: Mapped[int] = mapped_column(primary_key=True)
+  place_id: Mapped[int] = mapped_column(primary_key=True)
   title: Mapped[str] = mapped_column(String)
   artist: Mapped[str | None] = mapped_column(String)
   description: Mapped[str | None] = mapped_column(Text)

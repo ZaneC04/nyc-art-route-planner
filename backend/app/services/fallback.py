@@ -15,7 +15,9 @@ TO BUILD
         Short trips (e.g. under ~1 km total): just walk, skip the subway.
       duration_seconds = sum of the parts.
       steps: [WALK to <station>, SUBWAY "estimated ride", WALK to destination]
-      geometry: straight lines origin -> station -> station -> destination (or None).
+      geometry: straight lines origin -> station -> station -> destination. NEVER None, because
+                route_legs.geom is NOT NULL; if no stations are usable, return the 2-point
+                line origin -> destination.
       Uses places_query.nearest_station().
   Mark clearly in the UI that this is an estimate (routes.routing_mode == "fallback").
   Never raises NoRouteFoundError: it can always produce some estimate.
