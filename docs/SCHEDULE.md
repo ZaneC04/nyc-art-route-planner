@@ -13,6 +13,9 @@ Rule: nothing new starts after Nov 25.
   `public` has the six tables + `alembic_version` + `spatial_ref_sys`; `idx_places_geom` (gist) confirmed.
   Gotchas hit: `.env` `DATABASE_URL` password must equal `POSTGRES_PASSWORD`; the PostGIS image adds `tiger`/`topology`
   tables that autogenerate wants to drop; GeoAlchemy2 creates the geometry index itself. See decisions.md.
+- **Nov 18:** `scripts/download_data.sh` (inventory CSV, 780 rows). `ingest/clean.py` done except `parse_date`
+  (clean_text, parse_coord, full_name, normalize_borough, make_source_id; checked by hand: 766/780 valid coordinates).
+  Pytest tests moved to stretch (see Stretch list); `tests/test_clean.py` stays as an outline of the cases.
 
 ## Scope
 
@@ -33,6 +36,9 @@ Rule: nothing new starts after Nov 25.
 - Per-place visit time (MVP uses a flat 30 min per stop)
 - Place-removal handling (`services/place_removal.py`): delete routes left with <2 stops, otherwise reroute and
   recalculate. See docs/decisions.md. DB uses RESTRICT on place FKs so this logic can't be bypassed
+- Automated pytest suite (`backend/tests/*`; the `test_clean.py` cases are already written down as an outline). MVP verification is
+  manual: `docker compose exec api python -c ...` loops (as used for models and `clean.py`) and `/docs` for endpoints.
+  Decided Nov 18 to defer. Do it if time is left on Nov 26, or after submission
 - Auto-optimized stop order, shareable links, cafes, live arrivals, accessibility filters
 
 ## Day-by-day

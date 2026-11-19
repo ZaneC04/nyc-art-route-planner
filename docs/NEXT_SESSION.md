@@ -32,6 +32,8 @@ and commit the Nov 16-17 work (see loose ends).
 | 3 | `ingest/inventory.py`: read CSV with `csv.DictReader`, build a Place per row, **upsert** with `INSERT ... ON CONFLICT (source, source_id) DO UPDATE` | 45 min | PostgreSQL upsert via `sqlalchemy.dialects.postgresql.insert`; geometry via `ST_SetSRID(ST_MakePoint(lng, lat), 4326)` (lng first!) |
 | 4 | `ingest/run_ingest.py`: argparse, call `load`, print the summary, exit 1 if the CSV is missing | 20 min | `python -m ingest.run_ingest` |
 
+**Tests:** automated pytest tests are a STRETCH item (decided Nov 18). Check helpers by hand with `docker compose exec api python -c "..."` loops. The cases are written down in `backend/tests/test_clean.py` (outline) for later.
+
 Test the helpers first on their own: `docker compose exec api python -c "from ingest.clean import parse_coord; print(parse_coord('40.7','-73.9'))"`.
 Each file's docstring has the full spec (rules, counts to expect).
 

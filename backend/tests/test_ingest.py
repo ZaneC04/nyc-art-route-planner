@@ -1,7 +1,8 @@
 """backend/tests/test_ingest.py: ingestion + cleaning tests (use data/fixtures, never the network).
 
 TO BUILD (one test each)
-  clean.py
+  clean.py  -> the unit tests for these now live in tests/test_clean.py (full case lists written Nov 18).
+            The list below is the original outline; move each helper's cases there as you write it.
     - clean_text("NULL") is None; clean_text("  Hi   there ") == "Hi there"
     - parse_coord: valid pair parses; ("", "") -> None; swapped lat/lng -> None; (0, 0) -> None
     - parse_date("09/24/2026") == date(2026, 9, 24); parse_date("") is None

@@ -30,5 +30,10 @@
 #
 # STRETCH (not MVP): Percent for Art CSV (gzdv-qiga), bus GTFS zips, Met API.
 
-echo "download_data.sh is not implemented yet" >&2
-exit 1
+set -euo pipefail 
+cd "$(dirname "$0")/.."
+mkdir -p data/raw
+curl -L -f -o data/raw/public_art_inventory.csv "https://data.cityofnewyork.us/api/views/2pg3-gcaa/rows.csv?accessType=DOWNLOAD"
+ls -lh data/raw/
+exit 0
+

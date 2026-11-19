@@ -78,6 +78,12 @@ First migration is `3630a67b3ab6` (creates `CREATE EXTENSION postgis` + six tabl
 Also: run Alembic as `docker compose exec -u $(id -u):$(id -g) api alembic ...` so generated files are owned by you.
 Check tables with `\dt public.*` (plain `\dt` also lists the `tiger`/`topology` add-on tables).
 
+## 2026-11-18: Automated tests moved to stretch
+Verification for the MVP is manual: `docker compose exec api python -c ...` loops (the way models and `clean.py` were checked) and
+FastAPI's `/docs` page for endpoints. The test files under `backend/tests/` stay as outlines, and `test_clean.py` already lists every
+case checked by hand, so they can be turned into a pytest suite (`@pytest.mark.parametrize`) later. Reason: time budget (about 22 h of
+MVP work against 9 days).
+
 ## PENDING: OTP vs fallback (decide end of Nov 19)
 Outcome of the 1-day spike: _fill in_ (OTP version/tag, API style GraphQL vs REST, graph build time/memory, or why fallback).
 

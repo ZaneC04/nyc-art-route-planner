@@ -32,3 +32,69 @@ TO BUILD (pure functions, no DB, easy to unit test with data/fixtures)
       Stable id for sources with no id column: sha1 of the lower-cased, stripped parts joined by "|",
       first 16 hex chars. Same input row -> same id on every run (keeps upserts idempotent).
 """
+from datetime import date
+import hashlib
+
+STANDARD = {
+    "manhattan": "Manhattan", 
+    "brooklyn": "Brooklyn", 
+    "queens": "Queens",
+    "bronx": "Bronx", 
+    "staten island": "Staten Island"
+}
+
+def clean_text(val: str | None) -> str | None:
+    if not val:
+        return None
+    val = val.strip()
+    val = " ".join(val.split())
+    if len(val) < 1 or val.upper() == "NULL" or val.lower() == "null" or val.upper() == "N/A":
+        return None
+    return val
+
+def parse_coord(lat: str|None, lng: str|None) -> tuple[float, float] | None:
+    lat, lng = clean_text(lat), clean_text(lng)
+    if not lat or not lng:
+        return None
+    try:
+        lat_float, lng_float = float(lat), float(lng)
+    except ValueError:
+        return None
+    if 40.4 <= lat_float <= 41.0 and -74.4 <= lng_float <= -73.6:
+        return (lat_float, lng_float)
+    return None
+
+def parse_date(val: str | None) -> date | None:
+    if not val:
+        return None
+
+def full_name(first, middle, last) -> str | None:
+    name = [first, middle, last]
+    name = [clean_text(word) for word in name]
+    name = " ".join([word for word in name if word])
+    if len(name) < 1:
+        return None
+    return name
+
+def normalize_borough(value: str | None) -> str | None:
+    value = clean_text(value)
+    if not value:
+        return None
+    if value.lower().startswith("the "):
+        value = value[4:]
+    value_copy = value.lower()
+    if "/" in value_copy or "," in value_copy or "all" in value_copy.split():
+        return "Multiple boroughs"
+    if value_copy in STANDARD:
+        return STANDARD[value_copy]
+    return value
+
+def make_source_id(*parts: str) -> str:
+    res = []
+    for part in parts:
+        part = clean_text(part) or ""
+        res.append(part.lower())
+    res = "|".join(res)
+    res = hashlib.sha1(res.encode()).hexdigest()
+    return res[:16]
+
