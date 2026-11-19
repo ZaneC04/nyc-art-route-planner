@@ -1,50 +1,44 @@
-# Next session: Wed Nov 18 (est. 2 h)
+# Next session: Thu Nov 19 (est. 2.5 h)
 
-**Goal:** the Public Art Inventory is loaded into `places` by an ingest script you can re-run safely.
-**Done when:** `docker compose exec api python -m ingest.run_ingest` prints about
-`inventory: 780 read, 766 inserted, 0 updated, 14 skipped`, a second run inserts 0 (updates ~766), and
-`select count(*), borough from places group by borough` looks right (Manhattan about 369, Brooklyn 152, ...).
+**Goal:** `GET /places` (with nearby search) and `GET /places/{place_id}` work in FastAPI's `/docs` page.
+**Done when:** `/docs` shows both endpoints; `GET /places?near=40.7794,-73.9632&radius=1000` returns places sorted nearest first with
+`distance_m`; `GET /places/{place_id}` returns one place and `/places/999999` returns 404.
+Optional if time remains: Temporary Art ingest (`3r2x-bnmj`). **Drop it first if behind.**
 
-## Where things stand (end of Nov 17)
+## Where things stand (end of Nov 18)
 | Done | Notes |
 |---|---|
-| Docker Compose (`db` + `api`), `.env`, `config.py`, `database.py`, `/health` | `.env` `DATABASE_URL` password now matches `POSTGRES_PASSWORD` |
-| All 6 models + `models/__init__.py` | user, place, favorite, route, route_stop, route_leg |
-| Alembic + first migration `3630a67b3ab6` applied | 6 tables in `public`; `idx_places_geom` (gist) on `places` |
-| Docs | SCHEDULE progress log, decisions (Alembic gotchas), NEXT_SESSION |
+| Docker Compose (`db` + `api`), `.env`, `config.py`, `database.py`, `/health` | `docker-compose.yml` also mounts `./data:/data` |
+| All 6 models + Alembic migration `3630a67b3ab6` | tables in `public`; `idx_places_geom` |
+| `scripts/download_data.sh` | downloads the inventory CSV only (temporary art, GTFS and OSM still to add) |
+| `ingest/clean.py` | all helpers done except `parse_date` (needed for temporary art) |
+| `ingest/inventory.py` + `ingest/run_ingest.py` | **765 places loaded**; `python -m ingest.run_ingest` is safe to re-run |
+| Docs | SCHEDULE, decisions (Alembic gotchas, ingest details, tests moved to stretch) |
 
-**Not done / open:** ingest, every endpoint, auth, OTP, frontend. `data/raw/` is empty and `scripts/download_data.sh` is
-still a stub that exits 1, so you must fetch the CSV first (step 1). Branch is `feature/backend`; check `git status`
-and commit the Nov 16-17 work (see loose ends).
+**Not done:** every endpoint, auth, OTP, frontend, temporary art, automated tests (stretch).
 
 ## Start-up checklist (5 min)
-1. `cd /home/zane/Development/projects/nyc-art-route-planner`
-2. Docker Desktop running? `docker version` shows Client **and** Server.
-3. `docker compose up -d` then `docker compose ps` (db `healthy`, api `running`).
-4. `http://localhost:8000/health` returns `{"status":"ok","db":"ok"}`.
-5. `docker compose exec api alembic current` shows `3630a67b3ab6 (head)`.
+1. `cd /home/zane/Development/projects/nyc-art-route-planner`; Docker Desktop running (`docker version` shows Client and Server).
+2. `docker compose up -d` then `docker compose ps` (db `healthy`, api `running`).
+3. `select count(*) from places` should be 765: `docker compose exec db psql -U artroute -d artroute -c "select count(*) from places"`.
 
 ## Plan (in this order)
-| # | What | Est. | New idea |
+| # | File | Est. | New idea |
 |---|---|---|---|
-| 1 | Get the CSV into `data/raw/public_art_inventory.csv` (write `scripts/download_data.sh` for the inventory, or download it by hand from https://data.cityofnewyork.us/d/2pg3-gcaa and save as that name) | 15 min | `curl -L -o`; the `raw/` folder is gitignored |
-| 2 | `ingest/clean.py`: `clean_text`, `parse_coord`, `parse_date`, `full_name`, `normalize_borough`, `make_source_id` | 40 min | Pure functions, easy to test with `data/fixtures/inventory_sample.csv` |
-| 3 | `ingest/inventory.py`: read CSV with `csv.DictReader`, build a Place per row, **upsert** with `INSERT ... ON CONFLICT (source, source_id) DO UPDATE` | 45 min | PostgreSQL upsert via `sqlalchemy.dialects.postgresql.insert`; geometry via `ST_SetSRID(ST_MakePoint(lng, lat), 4326)` (lng first!) |
-| 4 | `ingest/run_ingest.py`: argparse, call `load`, print the summary, exit 1 if the CSV is missing | 20 min | `python -m ingest.run_ingest` |
+| 1 | `schemas/place.py`: `PlaceOut` | 15 min | **Pydantic response model**; `lat`/`lng` come from the query, not the table |
+| 2 | `services/places_query.py`: `get_place`, then `search_places` | 60 min | **PostGIS in SQLAlchemy**: `ST_X/ST_Y`, `ST_DWithin`, `ST_Distance` with `geography` casts (meters, not degrees) |
+| 3 | `routers/places.py`: the two routes; register the router in `main.py` | 40 min | **Query parameters** with validation, `Depends(get_db)`, `HTTPException(404)`, `response_model` |
+| 4 | Try everything in `/docs` | 15 min | Swagger UI is your test client |
+| 5 | (optional) `ingest/temporary_art.py` + `parse_date` | 60 min | Dates, "on view now" filter |
 
-**Tests:** automated pytest tests are a STRETCH item (decided Nov 18). Check helpers by hand with `docker compose exec api python -c "..."` loops. The cases are written down in `backend/tests/test_clean.py` (outline) for later.
+Each file's docstring has the full spec (params, status codes, the "on view" rule). Remember PostGIS points are `(lng, lat)`.
+Check a query by hand first: `docker compose exec db psql ... -c "select title, ST_Distance(geom::geography, ST_SetSRID(ST_MakePoint(-73.9632, 40.7794),4326)::geography) as m from places order by m limit 5"`.
 
-Test the helpers first on their own: `docker compose exec api python -c "from ingest.clean import parse_coord; print(parse_coord('40.7','-73.9'))"`.
-Each file's docstring has the full spec (rules, counts to expect).
+## Small loose ends (optional)
+- `run_ingest.py` summary line: add the `inventory:` prefix and `(no valid coordinates)` per its docstring.
+- Add `PYTHONDONTWRITEBYTECODE=1` to the `api` environment in compose; fix the `main.py` docstring CORS line.
+- Decide: `UniqueConstraint('route_id','place_id')` on `route_stops` (needs a new migration if yes).
 
-## Small loose ends (optional, 5 min each)
-- Delete the leftovers from Alembic init: `backend/alembic.ini.stub` and `backend/migrations_stub/`.
-- **Commit** the work (nothing from Nov 16-17 is committed yet).
-- Add `PYTHONDONTWRITEBYTECODE=1` to the `api` environment in compose (root-owned `__pycache__` in `backend/`).
-- `main.py` docstring still says `settings.cors_origins`; the property is `cors_origin_list`.
-- Pin the remaining unpinned packages in `requirements.txt` if any are left.
-- Decide: add `UniqueConstraint('route_id','place_id')` to `route_stops`? (needs a new migration if yes)
-
-## After Nov 18 (see SCHEDULE.md)
-Nov 19: `/places` endpoints (+ temp art if time) · Nov 20: OTP spike (1-day box) · Nov 21: auth + favorites.
+## After Nov 19 (see SCHEDULE.md)
+Nov 20: OTP spike (1-day box; also extend `download_data.sh` for GTFS + OSM) · Nov 21: auth + favorites.
 Reminder: the schedule needs about 3 h on Nov 21, 22, 24 and 25. See "Hours check".

@@ -84,6 +84,15 @@ FastAPI's `/docs` page for endpoints. The test files under `backend/tests/` stay
 case checked by hand, so they can be turned into a pytest suite (`@pytest.mark.parametrize`) later. Reason: time budget (about 22 h of
 MVP work against 9 days).
 
+## 2026-11-18: Inventory ingest details
+- `source_id` = first 16 hex chars of sha1 over the lower-cased, cleaned `Title|Address|Latitude|Longitude` (empty parts keep their slot, so
+  `('a','','1')` and `('a','1','')` differ). One pair of rows (Frederick Douglass Memorial) is identical, so the inventory yields **765** places from
+  766 valid rows. A re-run reports 766 `updated` (both duplicates match an existing id) and the table stays at 765.
+- 14 of 780 rows are skipped (no valid NYC coordinates); 483 of the 766 valid rows have an artist (491 counts all 780 rows).
+- Points are stored with `WKTElement("POINT(lng lat)", srid=4326)`: longitude FIRST (checked: `Column of Jerash` -> `POINT(-73.842321 40.746509)`).
+- The ingest runs inside the `api` container, so compose mounts `./data:/data` and the default CSV path is `/data/raw/public_art_inventory.csv`.
+- `row_to_place` is separate from `load` so it can be checked against the CSV without a database.
+
 ## PENDING: OTP vs fallback (decide end of Nov 19)
 Outcome of the 1-day spike: _fill in_ (OTP version/tag, API style GraphQL vs REST, graph build time/memory, or why fallback).
 

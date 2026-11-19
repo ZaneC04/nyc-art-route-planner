@@ -16,6 +16,9 @@ Rule: nothing new starts after Nov 25.
 - **Nov 18:** `scripts/download_data.sh` (inventory CSV, 780 rows). `ingest/clean.py` done except `parse_date`
   (clean_text, parse_coord, full_name, normalize_borough, make_source_id; checked by hand: 766/780 valid coordinates).
   Pytest tests moved to stretch (see Stretch list); `tests/test_clean.py` stays as an outline of the cases.
+  Inventory ingest done: `ingest/inventory.py` (`row_to_place` + upsert `load`) and `ingest/run_ingest.py`
+  (`docker compose exec api python -m ingest.run_ingest`). First load: 780 read, 765 inserted, 1 updated, 14 skipped;
+  re-run: 0 inserted, 766 updated, table stays at 765. `docker-compose.yml` now mounts `./data:/data` for the `api` service.
 
 ## Scope
 
@@ -51,7 +54,7 @@ needs extra time (see "Hours check" below).
 |---|---|---|---|
 | Mon Nov 16 | done | Docker Compose (`db` + `api`), config, database, `/health`; models `user.py` + `place.py` | `docker compose up` works; `idx_places_geom` confirmed on the model. **See Progress log** |
 | Tue Nov 17 | done | Remaining models (`favorite`, `route`, `route_stop`, `route_leg`, `models/__init__`); Alembic setup, `env.py`, first migration with `CREATE EXTENSION postgis`, `alembic upgrade head` | All 6 tables + `idx_places_geom` exist in `psql` (`\d places`). **Confirmed. See Progress log** |
-| Wed Nov 18 | 2 h | Ingest Public Art Inventory (`clean.py`, `inventory.py`, `run_ingest.py`) | ~766 places in DB; `"NULL"` and text lat/long handled; boroughs clean; re-running doesn't duplicate (`source`, `source_id`) |
+| Wed Nov 18 | done | Ingest Public Art Inventory (`clean.py`, `inventory.py`, `run_ingest.py`) | ~766 places in DB; `"NULL"` and text lat/long handled; boroughs clean; re-running doesn't duplicate (`source`, `source_id`). **Confirmed: 765 places (1 duplicate row in the CSV collapses). See Progress log** |
 | Thu Nov 19 | 2.5 h | `GET /places?near=` and `GET /places/{place_id}` (PostGIS). Then, if time remains, Temporary Art ingest (`3r2x-bnmj`) with `normalize_borough` | Nearby query returns results sorted by distance in meters. **Temporary art is optional today; drop it first if behind** |
 | Fri Nov 20 | 2 h | **OTP spike (hard 1-day box)**: clip OSM to NYC, subway GTFS (`*gtfs*.zip` name), graph build, one test trip via `otp_smoke_test.sh` | One trip returns legs + geometry. If not: switch to `fallback.py`, log decision in `docs/decisions.md` |
 | Sat Nov 21 | 3 h | Auth (`security.py`, schemas, `/auth/*`, `get_current_user`) + Favorites API | Token from `/auth/login` unlocks `/favorites`; all favorites endpoints work in `/docs` |
