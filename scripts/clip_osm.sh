@@ -5,22 +5,41 @@
 #   Cut the whole-state New York OSM file down to NYC so OpenTripPlanner needs
 #   far less memory to build its graph.
 #
-# TO BUILD
-#   - `set -euo pipefail`; cd to the repo root.
-#   - Require the `osmium` CLI (osmium-tool). If missing, print install help
-#     (e.g. `sudo apt install osmium-tool`) and exit 1.
-#   - Input : data/raw/new-york.osm.pbf
-#   - Output: otp/data/nyc.osm.pbf   (name it .pbf; OTP requires that extension)
-#   - Command idea: `osmium extract --bbox <min_lon,min_lat,max_lon,max_lat> -o <out> <in>`
-#     Use a bounding box that covers the five boroughs, roughly:
-#       min_lon=-74.30  min_lat=40.45  max_lon=-73.65  max_lat=40.95
-#     (verify the box visually against the art points, which lie in lat 40.4-41.0, lon -74.4 to -73.6)
-#   - Support `--force` to overwrite an existing output file.
-#   - Also copy data/raw/nyc-subway-gtfs.zip -> otp/data/nyc-subway-gtfs.zip so one script
-#     leaves otp/data/ ready for the container.
+# STATUS: BUILT (Nov 23). Run from anywhere:   ./scripts/clip_osm.sh [--force]
 #
-# SUCCESS: exit 0, otp/data/nyc.osm.pbf exists and is much smaller than the input.
-# FAILURE: exit non-zero if inputs are missing (tell the user to run download_data.sh first).
+# WHAT IT DOES
+#   - `set -euo pipefail`, then `cd` to the repo root (works from any folder).
+#   - Requires the `osmium` CLI (`sudo apt install osmium-tool`); prints install help and exits 1 if missing.
+#   - Input : data/raw/new-york.osm.pbf (477 MB, from download_data.sh) and data/raw/nyc-subway-gtfs.zip.
+#     If either is missing it says "Run scripts/download_data.sh first." and exits 1.
+#   - Output: otp/data/nyc.osm.pbf (104 MB) made with
+#       osmium extract --bbox -74.30,40.45,-73.65,40.95 --overwrite -o <out> <in>
+#     (--bbox order is min_lon,min_lat,max_lon,max_lat. All 765 art points lie inside this box.)
+#   - Skips the clip when the output already exists unless the first argument is `--force`.
+#   - Copies the GTFS zip to otp/data/nyc-subway-gtfs.zip (the name must contain "gtfs") and lists otp/data/.
+#
+# EXIT CODE: 0 on success (or when it skipped because the output exists); 1 when a tool or input is missing.
 
-echo "clip_osm.sh is not implemented yet" >&2
-exit 1
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+command -v osmium >/dev/null || { echo "osmium not found. Run: sudo apt install osmium-tool" >&2; exit 1; }
+
+IN=data/raw/new-york.osm.pbf
+OUT=otp/data/nyc.osm.pbf
+GTFS=data/raw/nyc-subway-gtfs.zip
+
+if [ ! -f "$IN" ] || [ ! -f "$GTFS" ]; then
+  echo "Missing input. Run scripts/download_data.sh first." >&2
+  exit 1
+fi
+
+if [ -f "$OUT" ] && [ "${1:-}" != "--force" ]; then
+  echo "$OUT already exists (use --force to redo it)"
+else
+  osmium extract --bbox -74.30,40.45,-73.65,40.95 --overwrite -o "$OUT" "$IN"
+fi
+
+cp "$GTFS" otp/data/nyc-subway-gtfs.zip
+ls -lh otp/data
+

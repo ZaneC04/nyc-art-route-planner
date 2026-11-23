@@ -1,36 +1,30 @@
-"""backend/ingest/inventory.py: load the NYC Public Design Commission Outdoor Public Art Inventory.
+"""backend/ingest/inventory.py: load the NYC Public Design Commission Outdoor Public Art Inventory into `places`.
 
-Source : https://data.cityofnewyork.us/d/2pg3-gcaa   (local copy: data/raw/public_art_inventory.csv)
-Checked: 780 ress; 766 have valid NYC coordinates. 491 have an artist.
-         Manhattan 369, Brooklyn 152, Queens 109, Bronx 86, Staten Island 64.
-Sample : data/fixtures/inventory_sample.csv (20 ress) for tests.
+STATUS: BUILT (Nov 18). Result of the first load: 780 read, 765 inserted, 1 updated, 14 skipped.
+Re-running: 0 inserted, 766 updated, 14 skipped, and the table stays at 765 rows.
 
-CSV columns used (exact header names):
-  Title, Primary Artist First/Middle/Last, Artwork Type1, Artwork Type2, Material,
-  Date Created, Subject Keyword, Inscription, Location Name, Address, Borough, Latitude, Longitude
+Source : https://data.cityofnewyork.us/d/2pg3-gcaa   (local copy: data/raw/public_art_inventory.csv,
+         fetched by scripts/download_data.sh; inside the api container it is /data/raw/...)
+Checked: 780 rows; 766 have valid NYC coordinates; 483 of those 766 have an artist (491 counts all 780 rows).
+         One pair of rows (Frederick Douglass Memorial) is identical, so they share one source_id and one place.
+Sample : data/fixtures/inventory_sample.csv (20 rows).
 
-TO BUILD   load(db, csv_path) -> LoadSummary(read, inserted, updated, skipped)
-  For each row (csv.DictReader, encoding utf-8-sig):
-    title        = clean_text(Title); skip the row if missing
-    coords       = parse_coord(Latitude, Longitude); skip + count if None (about 14 rows expected)
-    artist       = full_name(Primary Artist First, Middle, Last)
-    description  = short readable text from the available bits, e.g.
-                   "Statue, bronze. Created 1920. Located at <Location Name>, <Address>."
-                   Keep Inscription out or truncated (some are huge multi-line texts).
-    artwork_type = clean_text(Artwork Type1)
-    borough      = normalize_borough(Borough); borough is NOT NULL, so skip + count a res without one
-                   (0 expected: all 780 rows have a standard borough)
-    source       = "nyc_pdc_inventory"
-    source_id    = make_source_id(Title, Address, Latitude, Longitude)   <- the CSV has no id column
-    image_url    = None (no images in this dataset)
-    is_temporary = False
-  Upsert (INSERT .. ON CONFLICT (source, source_id) DO UPDATE) so re-running refreshes values
-  and never duplicates.
-  Duplicate Title+Address+coords row inside the CSV would collapse into one place via
-  source_id: that is acceptable; report it as `updated`.
-
-  Success: returns counts. Failure: raise on unreadable file/missing required columns with a
-  clear message (don't half-load: whole source in one transaction).
+WHAT IT CONTAINS
+  SOURCE = "nyc_pdc_inventory"
+  LoadSummary        dataclass(read, inserted, updated, skipped)
+  row_to_place(row)  one CSV row (dict from csv.DictReader) -> dict ready for the `places` table, or None to skip it.
+                     Skips a row with no title, no valid coordinates (about 14), or no borough (0 today). Runs the
+                     values through clean.py. `description` is built from type + material, "Created <date>", and
+                     "Located at <location>, <address>", skipping any part that is missing; Inscription is left out
+                     (some are huge). source_id = make_source_id(raw Title, Address, Latitude, Longitude).
+                     Returns "coords" as (lat, lng); load() turns it into the PostGIS point.
+                     Kept separate from load() so it can be checked against the CSV without a database.
+  load(db, csv_path) -> LoadSummary
+                     One transaction: commit at the end, roll back and re-raise on any error. For each row it builds
+                     the point with WKTElement("POINT(lng lat)", srid=4326) (lng FIRST) and runs
+                     INSERT ... ON CONFLICT (source, source_id) DO UPDATE, so re-running refreshes and never duplicates.
+                     `existing` (the source_ids already in the table, read once before the loop) decides whether a row
+                     counts as inserted or updated.
 """
 from ingest.clean import clean_text, parse_coord, full_name, normalize_borough, make_source_id
 from geoalchemy2 import WKTElement

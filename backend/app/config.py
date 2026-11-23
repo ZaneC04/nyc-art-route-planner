@@ -1,26 +1,27 @@
 """backend/app/config.py: typed settings loaded from environment variables.
 
-Express comparison: `require("dotenv").config()` + reading process.env, but with types and
-validation. If a required variable is missing, the app fails at startup with a clear error
-instead of failing mysteriously later.
+STATUS: BUILT (Nov 16).
 
-TO BUILD
-  - A `Settings` class using pydantic-settings (BaseSettings) with these fields,
-    matching .env.example:
-        database_url: str                 # DATABASE_URL
-        jwt_secret: str                   # JWT_SECRET (required, no default!)
-        jwt_algorithm: str = "HS256"
-        access_token_expire_minutes: int = 60
-        cors_origins: str                 # comma separated string, as in .env
-                                          # (a list[str] field would require JSON in the env var)
-        + a property `cors_origin_list` -> list[str] that splits cors_origins on commas
-          and strips whitespace; main.py's CORS middleware uses that property
-        routing_mode: Literal["otp", "fallback"] = "otp"
-        otp_base_url: str = "http://otp:8080"
-        default_visit_minutes: int = 30
-  - A module-level singleton: `settings = Settings()`; import it everywhere:
-        from app.config import settings
-  - Do NOT read os.environ anywhere else in the code base.
+Express comparison: `require("dotenv").config()` + reading process.env, but with types and
+validation. If a required variable is missing or invalid, the app fails at startup with a clear
+error instead of failing mysteriously later.
+
+WHAT IT CONTAINS
+  `Settings(BaseSettings)` (pydantic-settings) with one field per variable in .env.example
+  (docker compose passes `.env` into the container with `env_file`):
+      database_url, jwt_secret (required, no default), jwt_algorithm="HS256",
+      access_token_expire_minutes=60, routing_mode: "otp" | "fallback" (default "otp"),
+      otp_base_url="http://otp:8080", default_visit_minutes=30, cors_origins (comma separated str)
+  Property `cors_origin_list` -> list[str]: splits `cors_origins` on commas. It is a plain string
+  field because a list[str] field would need JSON inside the env var.
+  `settings = Settings()` is created once at import; use `from app.config import settings`
+  everywhere and never read os.environ anywhere else.
+
+GOTCHAS
+  - DATABASE_URL's password must equal POSTGRES_PASSWORD: the db container only reads
+    POSTGRES_PASSWORD the first time the `pgdata` volume is created.
+  - Compose reads `.env` when a container is created: after editing it run
+    `docker compose up -d --force-recreate api`.
 """
 
 from pydantic_settings import BaseSettings

@@ -1,5 +1,10 @@
 """backend/ingest/temporary_art.py: load NYC Parks "Temporary Art Program" (dataset 3r2x-bnmj).
 
+STATUS: STRETCH, NOT BUILT (moved out of the MVP on Nov 19: the MVP map shows permanent art only).
+Needs, in order: a `temporary_art.csv` download in scripts/download_data.sh, `parse_date` in clean.py, this loader,
+and a `--source temporary` option in run_ingest.py. Nothing in the API or `places_query.py` has to change: the
+"on view now" filter and the places columns (is_temporary, installed_on, removed_on) already exist. About 1 hour.
+
 Source : https://data.cityofnewyork.us/d/3r2x-bnmj   (local: data/raw/temporary_art.csv)
 Checked: 577 rows; 557 have latitude/longitude. Years run through 2026.
 Sample : data/fixtures/temporary_art_sample.csv (20 rows) for tests.

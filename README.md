@@ -2,8 +2,10 @@
 
 Discover public art in NYC, save favorites, and build a 2-5 stop day route using public transit.
 
-**Status:** project skeleton. Every code file currently contains only a docstring/comment block
-describing what to build. Work through [docs/SCHEDULE.md](docs/SCHEDULE.md) day by day.
+**Status (Nov 19):** in progress. Built: Docker stack (`db` + `api`), six database tables via Alembic, ingestion of the NYC Public
+Art Inventory (765 permanent art places), and `GET /places` (nearby search) + `GET /places/{place_id}`. Not built yet: OTP routing,
+auth, favorites, routes, the frontend. Files marked `STATUS: BUILT` in their docstring are done; the rest still contain only a
+`TO BUILD` outline. Work through [docs/SCHEDULE.md](docs/SCHEDULE.md) day by day; the next step is in [docs/NEXT_SESSION.md](docs/NEXT_SESSION.md).
 
 ## Stack
 React + Leaflet (frontend) · FastAPI (API) · PostgreSQL + PostGIS · OpenTripPlanner · JWT + bcrypt · Docker Compose

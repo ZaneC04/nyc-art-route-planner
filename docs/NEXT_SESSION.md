@@ -1,44 +1,45 @@
-# Next session: Thu Nov 19 (est. 2.5 h)
+# Next session: Tue Nov 24 (est. 3 h): auth + favorites API (+ CORS)
 
-**Goal:** `GET /places` (with nearby search) and `GET /places/{place_id}` work in FastAPI's `/docs` page.
-**Done when:** `/docs` shows both endpoints; `GET /places?near=40.7794,-73.9632&radius=1000` returns places sorted nearest first with
-`distance_m`; `GET /places/{place_id}` returns one place and `/places/999999` returns 404.
-Optional if time remains: Temporary Art ingest (`3r2x-bnmj`). **Drop it first if behind.**
+**Goal:** register and log in from `/docs`, and use the token to add, list and remove favorites.
+**Done when:** `POST /auth/register` and `POST /auth/login` work; `GET /auth/me` with the token returns your user; with the token you can
+`POST /favorites/{place_id}`, `GET /favorites` (a list of `PlaceOut`) and `DELETE /favorites/{place_id}`; without a token those return 401;
+`main.py` has the CORS middleware (the React dev server on `http://localhost:5173`).
 
-## Where things stand (end of Nov 18)
+## Where things stand (end of Mon Nov 23)
 | Done | Notes |
 |---|---|
-| Docker Compose (`db` + `api`), `.env`, `config.py`, `database.py`, `/health` | `docker-compose.yml` also mounts `./data:/data` |
-| All 6 models + Alembic migration `3630a67b3ab6` | tables in `public`; `idx_places_geom` |
-| `scripts/download_data.sh` | downloads the inventory CSV only (temporary art, GTFS and OSM still to add) |
-| `ingest/clean.py` | all helpers done except `parse_date` (needed for temporary art) |
-| `ingest/inventory.py` + `ingest/run_ingest.py` | **765 places loaded**; `python -m ingest.run_ingest` is safe to re-run |
-| Docs | SCHEDULE, decisions (Alembic gotchas, ingest details, tests moved to stretch) |
+| Docker stack: `db` + `api` + **`otp`** | `docker compose up -d`; otp serves the saved graph with `--load` on :8080 |
+| 6 models + Alembic migration `3630a67b3ab6` | tables exist, `users` and `favorites` are empty |
+| 765 permanent art places + `GET /places`, `GET /places/{place_id}` | checked live |
+| **OTP spike: DONE, OTP works** | `scripts/otp_smoke_test.sh` prints `OK: 3 legs, 60 min, modes: WALK SUBWAY WALK`; `scripts/download_data.sh`, `scripts/clip_osm.sh` built; API facts for the Python client are in `services/otp_client.py`'s docstring |
+| Docs | SCHEDULE rebased to finish Fri Nov 27; decisions has the OTP result and the `--build --save --serve` gotcha |
 
-**Not done:** every endpoint, auth, OTP, frontend, temporary art, automated tests (stretch).
+**Not done:** auth, favorites, `/routes` (needs `otp_client.py`, `route_builder.py`), the frontend. Temporary art and the pytest suite are stretch.
 
 ## Start-up checklist (5 min)
-1. `cd /home/zane/Development/projects/nyc-art-route-planner`; Docker Desktop running (`docker version` shows Client and Server).
-2. `docker compose up -d` then `docker compose ps` (db `healthy`, api `running`).
-3. `select count(*) from places` should be 765: `docker compose exec db psql -U artroute -d artroute -c "select count(*) from places"`.
+1. `cd /home/zane/Development/projects/nyc-art-route-planner`; Docker Desktop running.
+2. `docker compose up -d` and `docker compose ps` (db healthy, api and otp running; otp takes about 15 s).
+3. `./scripts/otp_smoke_test.sh` still prints OK (optional but quick); `http://localhost:8000/docs` opens.
 
-## Plan (in this order)
+## Plan (in this order; each file's docstring has the full spec)
 | # | File | Est. | New idea |
 |---|---|---|---|
-| 1 | `schemas/place.py`: `PlaceOut` | 15 min | **Pydantic response model**; `lat`/`lng` come from the query, not the table |
-| 2 | `services/places_query.py`: `get_place`, then `search_places` | 60 min | **PostGIS in SQLAlchemy**: `ST_X/ST_Y`, `ST_DWithin`, `ST_Distance` with `geography` casts (meters, not degrees) |
-| 3 | `routers/places.py`: the two routes; register the router in `main.py` | 40 min | **Query parameters** with validation, `Depends(get_db)`, `HTTPException(404)`, `response_model` |
-| 4 | Try everything in `/docs` | 15 min | Swagger UI is your test client |
-| 5 | (optional) `ingest/temporary_art.py` + `parse_date` | 60 min | Dates, "on view now" filter |
+| 1 | `services/security.py`: bcrypt hash/verify, create/decode a JWT | 30 min | Password hashing and JSON Web Tokens (`bcrypt`, `PyJWT`) |
+| 2 | `schemas/auth.py`: `RegisterIn`, `LoginIn`, `TokenOut`, `UserOut` | 15 min | Request-body validation with Pydantic (`EmailStr`, min password length) |
+| 3 | `dependencies.py`: `get_current_user` | 30 min | A FastAPI dependency that reads `Authorization: Bearer <token>` and loads the user (the nearest thing to Express auth middleware) |
+| 4 | `routers/auth.py`: `POST /auth/register`, `POST /auth/login`, `GET /auth/me` | 40 min | Status codes (201, 401, 409), duplicate-email handling |
+| 5 | `schemas/favorite.py` + `routers/favorites.py`: add, list, remove | 45 min | Joining favorites to places, `UniqueConstraint` as the "already favorited" rule |
+| 6 | `main.py`: CORS middleware and the three new `include_router` lines | 15 min | Browsers block cross-origin requests unless the API says otherwise |
 
-Each file's docstring has the full spec (params, status codes, the "on view" rule). Remember PostGIS points are `(lng, lat)`.
-Check a query by hand first: `docker compose exec db psql ... -c "select title, ST_Distance(geom::geography, ST_SetSRID(ST_MakePoint(-73.9632, 40.7794),4326)::geography) as m from places order by m limit 5"`.
+Try each in `/docs` (the "Authorize" button takes the token). Cut order if time is short: nothing here, auth + favorites are in the "never drop" list.
 
-## Small loose ends (optional)
-- `run_ingest.py` summary line: add the `inventory:` prefix and `(no valid coordinates)` per its docstring.
-- Add `PYTHONDONTWRITEBYTECODE=1` to the `api` environment in compose; fix the `main.py` docstring CORS line.
+## Small loose ends (optional, 5 min each)
+- Add `PYTHONDONTWRITEBYTECODE=1` to the `api` environment in compose.
+- `main.py`: `/health` does not check the database yet.
+- `alembic.ini` line `sqlalchemy.url = settings.database_url` is an unused placeholder (env.py overrides it).
 - Decide: `UniqueConstraint('route_id','place_id')` on `route_stops` (needs a new migration if yes).
+- `JWT_SECRET` in `.env` should be a real random value: `python3 -c "import secrets; print(secrets.token_hex(32))"`.
 
-## After Nov 19 (see SCHEDULE.md)
-Nov 20: OTP spike (1-day box; also extend `download_data.sh` for GTFS + OSM) · Nov 21: auth + favorites.
-Reminder: the schedule needs about 3 h on Nov 21, 22, 24 and 25. See "Hours check".
+## After Tuesday (see SCHEDULE.md; the project must be done by Fri Nov 27, weekend = presentation)
+Wed Nov 25: `otp_client.py` + `route_builder.py` + `POST /routes` / `GET /routes/{route_id}` (3-4.5 h) · Thu Nov 26 (Thanksgiving): frontend scaffold, map, login (3 h) ·
+Fri Nov 27: favorites, route builder, route line, README, clean-clone test (4 h). About 3 h/day: see "Hours check" and the cut order in SCHEDULE.md.

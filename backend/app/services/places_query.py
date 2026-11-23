@@ -1,29 +1,67 @@
 """backend/app/services/places_query.py: PostGIS queries for places. The "spatial database" showcase.
 
-TO BUILD
-  search_places(db, near: tuple[float, float] | None, radius_m: int, limit: int, today: date) -> list[PlaceOut-like rows]
+STATUS: PARTIALLY BUILT (Nov 19). `get_place` and `search_places` are done and checked against the live API.
 
-    Base filter ("on view now"):
-        NOT is_temporary OR (installed_on <= today AND (removed_on IS NULL OR removed_on >= today))
-        Use `today` as a PARAMETER (not date.today() inside) so tests can control it.
+BUILT
+  _place_columns()   the 13 selected columns, shared by both queries: the table columns plus
+                     func.ST_Y(geom).label("lat") and func.ST_X(geom).label("lng"). (PostGIS: X = longitude, Y = latitude.)
+  get_place(db, place_id) -> Row | None
+      One place, NO on-view filter (an expired temporary piece still exists and may be favorited).
+  search_places(db, near, radius_m, limit, today) -> list[Row]
+      `near` is (lat, lng) or None. `today` is a PARAMETER (not date.today() inside) so any date can be tried.
+      Base filter ("on view now"): NOT is_temporary OR (installed_on <= today AND (removed_on IS NULL OR
+      removed_on >= today)). It is built inside the function because it depends on `today`.
+      near is None : ordered by title, limited. distance_m is not selected.
+      near given   : point = ST_SetSRID(ST_MakePoint(lng, lat), 4326)  <- lng FIRST
+                     here/point are cast to `geography`, so ST_DWithin(radius_m) and ST_Distance are in METERS
+                     (plain geometry in SRID 4326 measures degrees). Adds `distance_m`, ordered nearest first, limited.
+      Checked Nov 19 around the Met (40.7794, -73.9632): radius 500 -> 9 places at 207, 217, 222 ... 481 m;
+      radius 20000 -> 702 places; radius 50 -> []. The geography cast may stop PostgreSQL from using the GiST
+      index; irrelevant at 765 rows (use EXPLAIN and a bbox pre-filter if it ever matters).
 
-    Without `near`:
-        select the places + lat/lng (ST_Y(geom), ST_X(geom)), order by title, apply limit. distance_m = NULL.
-
-    With `near=(lat, lng)`:
-        point = ST_SetSRID(ST_MakePoint(lng, lat), 4326)    <- NOTE: lng FIRST
-        Filter with ST_DWithin(geom::geography, point::geography, radius_m)
-            (cast to geography so the radius is in METERS, not degrees; raw geometry/4326 uses degrees)
-        distance_m = ST_Distance(geom::geography, point::geography)
-        ORDER BY distance_m ASC, apply limit.
-        The GiST index on places.geom speeds up ST_DWithin on geometry; if the geography cast
-        prevents index use, check with EXPLAIN and consider ST_DWithin on geometry with a bbox
-        pre-filter. ~800 rows means correctness matters more than micro-optimization.
-
-  get_place(db, place_id: int) -> row | None     (same lat/lng derivation, NO on-view filter)
-
-  nearest_station(db, lat, lng) -> (name, lat, lng, distance_m)       [used by fallback.py]
-      Needs subway station coordinates. Decide at fallback time: either a small `stations` table
-      loaded from the GTFS stops.txt (location_type=1 rows, ~500 stations) or a bundled JSON.
-      Only build if the fallback is actually triggered (see docs/decisions.md).
+STILL TO BUILD
+  nearest_station(db, lat, lng) -> (name, lat, lng, distance_m)       [used only by fallback.py]
+      Needs subway station coordinates (a small `stations` table loaded from the GTFS stops.txt, location_type=1,
+      about 500 stations, or a bundled JSON). Only build if the OTP spike fails (see docs/decisions.md).
 """
+from sqlalchemy import select, func, or_, and_, cast
+from sqlalchemy.orm import Session
+from geoalchemy2 import Geography
+from app.models.place import Place
+from datetime import date
+
+def _place_columns():
+    return [
+        Place.place_id, Place.title, Place.artist, Place.description, Place.image_url, Place.borough, Place.artwork_type, Place.source, Place.is_temporary, Place.installed_on, Place.removed_on,
+        func.ST_Y(Place.geom).label("lat"),
+        func.ST_X(Place.geom).label("lng")
+    ]
+
+def get_place(db, place_id):
+    
+    stmt = select(*_place_columns()).where(Place.place_id == place_id)
+    
+    return db.execute(stmt).one_or_none()
+
+def search_places(db, near, radius_m, limit, today):
+    
+    on_view = or_(
+    Place.is_temporary.is_(False),
+    and_(
+        Place.installed_on <= today,
+        or_(Place.removed_on.is_(None), Place.removed_on >= today),
+    ),
+    )
+
+    if near is None:
+        stmt = select(*_place_columns()).where(on_view).order_by(Place.title).limit(limit)
+    else:
+        lat, lng = near
+        point = cast(func.ST_SetSRID(func.ST_MakePoint(lng, lat), 4326), Geography)
+        here = cast(Place.geom, Geography)
+        distance = func.ST_Distance(here, point).label("distance_m")
+        within = func.ST_DWithin(here, point, radius_m)
+
+        stmt = (select(*_place_columns(), distance).where(on_view, within).order_by(distance).limit(limit))
+    
+    return db.execute(stmt).all()

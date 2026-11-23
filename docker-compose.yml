@@ -4,47 +4,29 @@
 # (Express comparison: like a script that starts your node server + your
 #  database + any other service together, each in its own isolated container.)
 #
-# TO BUILD: three services. Fill in the YAML under a top-level `services:` key.
+# STATUS: BUILT (db + api Nov 16-18, otp Nov 23). Three services: db, api, otp.
 #
-# 1) db
-#    - image: a PostGIS-enabled Postgres image from Docker Hub (postgis/postgis,
-#      pick a pinned tag, e.g. Postgres 16 + PostGIS 3.4). NOT plain postgres:
-#      plain Postgres has no spatial functions.
-#    - environment: POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB from .env
-#    - volumes: a NAMED volume (e.g. pgdata) mounted at /var/lib/postgresql/data
-#      so data survives `docker compose down`. (Declare it under top-level `volumes:`)
-#    - healthcheck: `pg_isready` so the api waits until the DB accepts connections.
-#    - ports: 5432:5432 (optional, lets you inspect the DB from your host)
+# 1) db  (BUILT)   postgis/postgis:16-3.4 (PostGIS image, not plain postgres). Reads POSTGRES_USER / PASSWORD / DB from
+#                  .env; named volume `pgdata` keeps data across `docker compose down`; `pg_isready` healthcheck so the
+#                  api waits; port 5432 published so you can use psql from the host. NOTE: Postgres only reads
+#                  POSTGRES_PASSWORD the first time pgdata is created; DATABASE_URL's password must match it.
+# 2) api (BUILT)   build ./backend (backend/Dockerfile), env_file .env, depends_on db (service_healthy), port 8000
+#                  -> http://localhost:8000/docs. Volumes: `./backend:/app` (live reload with --reload) and
+#                  `./data:/data` (so ingestion can read data/raw/*.csv at /data/raw/). Inside the compose network the
+#                  DB host is `db` and the OTP host is `otp` (NOT localhost): DATABASE_URL and OTP_BASE_URL use those names.
+#                  After editing .env: `docker compose up -d --force-recreate api`.
+# 3) otp (BUILT) OpenTripPlanner image `opentripplanner/opentripplanner:2.10.0` (a plain release tag, pinned: never `latest`).
+#                  Mounts ./otp/data at /var/opentripplanner (nyc.osm.pbf, nyc-subway-gtfs.zip, graph.obj, the two json configs),
+#                  JAVA_TOOL_OPTIONS=-Xmx4g (the build fit), port 8080 -> http://localhost:8080/graphiql, API at /otp/gtfs/v1.
+#                  command is `--load`: it serves the graph SAVED in otp/data/graph.obj. Build that graph first (about 3 min):
+#                      docker compose run --rm otp --build --save
+#                  Do NOT use `--build --save --serve` in one process: the server then lacks the transit layer and every transit
+#                  request fails with "Index N out of bounds for length 0" (see docs/decisions.md). The api service does not
+#                  depend on otp: the API must still start when OTP is down (POST /routes then answers 502).
 #
-# 2) api
-#    - build: ./backend  (uses backend/Dockerfile)
-#    - env_file: .env
-#    - depends_on: db with condition service_healthy
-#    - ports: 8000:8000  -> http://localhost:8000/docs
-#    - volumes: ./backend:/app for live reload during development
-#    - command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-#    - Inside the compose network the DB host is `db` and OTP host is `otp`
-#      (NOT localhost). DATABASE_URL and OTP_BASE_URL in .env must use those names.
+# FRONTEND is NOT a compose service in the MVP: run `npm run dev` on the host (Vite dev server, port 5173).
 #
-# 3) otp  (OpenTripPlanner, official image: opentripplanner/opentripplanner)
-#    - image: PIN a release tag chosen during the Nov 19 spike (do not use `latest`;
-#      old guides referencing urbica/otp are obsolete).
-#    - volumes: ./otp/data:/var/opentripplanner   (GTFS zip + clipped OSM .pbf)
-#               ./otp/build-config.json + router-config.json also live in that dir
-#               or are mounted alongside (see otp/README.md)
-#    - environment: JAVA_TOOL_OPTIONS=-Xmx4g (raise/lower to your machine's RAM)
-#    - command: first run builds the graph (--build --save), later runs just
-#      load it (--load). Check the OTP docs for the flags of the tag you pin.
-#    - ports: 8080:8080
-#    - GTFS file name MUST contain "gtfs" (e.g. nyc-subway-gtfs.zip); OSM must be .pbf
-#    - Optional memory limit via deploy.resources so OTP can't starve the DB.
-#
-# FRONTEND is NOT a compose service in the MVP: run `npm run dev` on the host
-# (Vite dev server, port 5173). Only add it here if time allows.
-#
-# Fallback: if OTP is dropped (see docs/decisions.md), remove the `otp` service
-# and set ROUTING_MODE=fallback in .env.
-
+# Fallback: if OTP is dropped (see docs/decisions.md), don't add the `otp` service and set ROUTING_MODE=fallback in .env.
 
 services:
   db:
@@ -72,6 +54,16 @@ services:
       - ./backend:/app
       - ./data:/data
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+  otp:
+    image: opentripplanner/opentripplanner:2.10.0
+    volumes:
+      - ./otp/data:/var/opentripplanner
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx4g"
+    command: --load
+    ports:
+      - "8080:8080"
+
 
 volumes:
   pgdata:

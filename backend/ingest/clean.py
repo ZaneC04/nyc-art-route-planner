@@ -1,36 +1,33 @@
 """backend/ingest/clean.py: small shared helpers for messy CSV values.
 
-Facts found while checking the real data on 2026-11-16:
+STATUS: PARTIALLY BUILT (Nov 18). Everything the inventory ingest needs is done and checked by hand
+(including 766 of 780 real inventory rows giving a valid coordinate). `parse_date` is still a stub:
+only the stretch temporary-art loader needs it.
+
+Pure functions (no DB), used by ingest/inventory.py. Facts found while checking the real data (2026-11-16):
   - Missing values appear as the literal string "NULL" (and sometimes empty strings or spaces).
   - Latitude/Longitude arrive as TEXT; 14 of 780 inventory rows have none/invalid values.
-  - Temporary art rows can have blank coordinates (e.g. "various streetlight poles") and
-    dates formatted MM/DD/YYYY.
+  - Temporary art rows (stretch) can have blank coordinates and dates formatted MM/DD/YYYY.
 
-TO BUILD (pure functions, no DB, easy to unit test with data/fixtures)
-  clean_text(value: str | None) -> str | None
-      strip; return None for "", "NULL", "null", "N/A"; collapse internal whitespace.
-
-  parse_coord(lat: str|None, lng: str|None) -> tuple[float, float] | None
-      Convert both to float. Return None if either is missing/unparseable OR the point is
-      outside the NYC bounding box (lat 40.4-41.0, lng -74.4 to -73.6). This also catches
-      swapped lat/lng and zeros. Returns (lat, lng); callers build the PostGIS point as (lng, lat).
-
-  parse_date(value: str | None) -> date | None
-      MM/DD/YYYY -> date; None for blank/invalid.
-
+BUILT
+  STANDARD (dict)   lower-case borough name -> properly spelled borough, used by normalize_borough.
+  clean_text(value) -> str | None
+      strip + collapse internal whitespace; None for None, "", "NULL"/"null", "N/A" (case-insensitive).
+  parse_coord(lat, lng) -> (lat, lng) | None
+      clean_text, float(), try/except ValueError, and the NYC bounding box (lat 40.4-41.0, lng -74.4 to -73.6),
+      which also rejects swapped values and zeros. Returns (lat, lng); callers build the point as (lng, lat).
   full_name(first, middle, last) -> str | None
-      "First Middle Last" skipping NULL parts; None if all parts missing.
+      "First Middle Last", skipping missing parts ("NULL" included); None if all are missing.
+  normalize_borough(value) -> str | None
+      None if blank; strips a leading "the "; "/" or "," or the word "all" -> "Multiple boroughs"; the five standard
+      boroughs get their proper capitalization; unknown single values are returned cleaned (a borough is never invented).
+      The word check is on whole words so "Allston" is not treated as "all".
+  make_source_id(*parts) -> str
+      sha1 of the cleaned, lower-cased parts joined by "|" (missing parts keep their empty slot so positions
+      can't shift), first 16 hex chars. Same input row -> same id on every run, which keeps upserts idempotent.
 
-  normalize_borough(value: str | None) -> str | None
-      clean_text first; None if blank. Map to one of: "Manhattan", "Brooklyn", "Queens", "Bronx",
-      "Staten Island". Strip a leading "the " ("the Bronx" -> "Bronx"), case-insensitive.
-      Anything naming several boroughs or "All boroughs" (contains "/", ",", or "all") ->
-      "Multiple boroughs". Unknown single values: return them cleaned, don't invent a borough.
-      (places.borough is NOT NULL, so callers skip rows that return None.)
-
-  make_source_id(*parts: str) -> str
-      Stable id for sources with no id column: sha1 of the lower-cased, stripped parts joined by "|",
-      first 16 hex chars. Same input row -> same id on every run (keeps upserts idempotent).
+STILL TO BUILD (stretch)
+  parse_date(value) -> date | None      MM/DD/YYYY -> date; None for blank/invalid. (Currently a stub: it always returns None.)
 """
 from datetime import date
 import hashlib

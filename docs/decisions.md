@@ -8,10 +8,10 @@ Backend, frontend, OTP config and scripts live in one repo. Simplest for a solo 
 
 ## 2026-11-16: MVP scope cut
 Full proposal estimated at ~25-33 h against a ~15 h budget. Moved to stretch: Percent for Art, The Met,
-bus GTFS, leg caching, saved-routes list/delete, per-place visit time. Kept: temporary art (cheap, shares ingest),
-the fuller multi-page frontend. See SCHEDULE.md.
+bus GTFS, leg caching, saved-routes list/delete, per-place visit time. Kept: the fuller multi-page frontend (temporary art was kept on
+Nov 16 but moved to stretch on Nov 19, see below). See SCHEDULE.md.
 
-## 2026-11-16: Temporary art source
+## 2026-11-16: Temporary art source (now STRETCH, see 2026-11-19)
 Parks Temporary Art Program (`3r2x-bnmj`) replaces the dead data.gov "Directory of Temporary Public Art".
 Everything with coordinates is stored; "on view now" is filtered at query time.
 
@@ -93,8 +93,41 @@ MVP work against 9 days).
 - The ingest runs inside the `api` container, so compose mounts `./data:/data` and the default CSV path is `/data/raw/public_art_inventory.csv`.
 - `row_to_place` is separate from `load` so it can be checked against the CSV without a database.
 
-## PENDING: OTP vs fallback (decide end of Nov 19)
-Outcome of the 1-day spike: _fill in_ (OTP version/tag, API style GraphQL vs REST, graph build time/memory, or why fallback).
+## 2026-11-19: `/places` design, and temporary art moved to stretch
+- **Scope:** the MVP map shows permanent art only (the 765 inventory places). Temporary art (`ingest/temporary_art.py`, `parse_date`, a
+  `temporary_art.csv` download) is a stretch item. Nothing else changes: the `places` columns `is_temporary/installed_on/removed_on`, the
+  `normalize_borough` helper and the "on view now" filter already exist, so adding it later is one loader plus one download line.
+- **Response shape:** `PlaceOut` has `lat`/`lng` (from `ST_Y`/`ST_X` on `geom`) and `distance_m` (set only for `?near=`); the frontend never sees WKB.
+  Routes return a database `Row` and Pydantic reads it with `from_attributes=True`.
+- **Meters, not degrees:** distance and radius use `geom::geography` casts. On `geography`, PostgreSQL may not use the GiST index on
+  `geom`; irrelevant at 765 rows.
+- **`today` is a parameter** of `search_places`, so the on-view rule can be tried with any date.
+- **`limit` default is 1000 (max 1000)**, changed from the planned 500, so one `GET /places` call can load every marker.
+- **`near` is a `lat,lng` string**, parsed by `parse_near`; wrong shape or lat outside -90..90 / lng outside -180..180 -> 422.
+- **Empty results** are `200 []`, not a 404. An unknown `place_id` is a 404 `Place not found`.
 
-## PENDING: Routing API style
-GraphQL (`/otp/gtfs/v1`) vs legacy REST, depends on the pinned OTP version. _fill in after the spike_
+## 2026-11-23: Schedule rebased to finish Fri Nov 27
+Nov 20-22 were not worked, so nothing from the OTP spike, auth or routes exists. New target: the whole project is done by Fri Nov 27 (through
+Thanksgiving), and the weekend Nov 28-29 is for presentation prep only. Days: Mon spike, Tue auth + favorites, Wed routes, Thu frontend part 1,
+Fri frontend part 2 + README. About 15-17 h in 5 days (~3 h/day, vs the original 1-2 h/day). The pre-agreed cut order (OTP -> fallback,
+steps display, Favorites page) applies immediately if a day is lost; the frontend (about 7 h on Thu + Fri) is the tightest spot.
+
+## 2026-11-23: OTP vs fallback: OTP WORKS (spike result)
+- **Image:** `opentripplanner/opentripplanner:2.10.0` (plain release tag, 294 MB; the other tags on Docker Hub are timestamped rebuilds of 2.11.0).
+- **Inputs:** `otp/data/nyc.osm.pbf` (104 MB, NY State clipped with `osmium extract --bbox -74.30,40.45,-73.65,40.95`; all 765 art points fall inside)
+  and `nyc-subway-gtfs.zip` (5.4 MB; service window 2026-11-01 .. 2027-05-15). `build-config.json` / `router-config.json` stay `{}` (defaults).
+- **Graph build:** about 3 minutes, and it fit inside `-Xmx4g`: 992 stops, 214 patterns, 8,562 walking transfers; `graph.obj` is 143 MB.
+- **Test trip:** Met (40.7794, -73.9632) to Brooklyn Bridge Park (40.7000, -73.9967), Tue 2026-11-24 12:00: WALK 1056 s to 86 St, SUBWAY C 1590 s to High St,
+  WALK 946 s; total 3592 s. So `ROUTING_MODE=otp` is the plan and `fallback.py` stays an unbuilt safety net.
+- **GOTCHA: do not use `--build --save --serve` in one process.** The server then starts WITHOUT the Raptor transit layer and every request that
+  uses transit fails with `Index N out of bounds for length 0` (walk-only requests still work). Build once with `--build --save`, then serve with
+  `command: --load`. To rebuild after changing the inputs, run a one-off container with `--build --save`.
+
+
+## 2026-11-23: Routing API style: GraphQL `planConnection`
+The legacy REST `/otp/routers/default/plan` endpoint is gone. Use `POST http://otp:8080/otp/gtfs/v1` with the `planConnection` query (not `plan`).
+Fields checked against the live schema: `Itinerary { start end duration legs }`, `Leg { mode duration distance from{name lat lon} to{name lat lon}
+route{shortName} legGeometry{points} steps{relativeDirection streetName distance} }`. `duration` is in seconds; `legGeometry.points` is an encoded
+polyline (precision 5). `dateTime: {earliestDeparture: "2026-11-24T12:00:00-05:00"}` needs a UTC offset (EST is -05:00 until Mar 2027).
+Transit legs have `steps: []`: their `from`/`to` stop names and `route.shortName` become the step. Introspection with several `__type` in one query
+is rejected as "bad faith"; ask for one type per request. GraphiQL is at `/graphiql`.

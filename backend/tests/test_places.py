@@ -2,7 +2,7 @@
 
 TO BUILD (one test each)
   places
-    - GET /places returns the seeded places; expired temporary art is excluded
+    - GET /places returns the seeded places; expired temporary art is excluded  (the temporary-art cases are STRETCH)
     - GET /places?near=lat,lng&radius=500 returns only nearby places, sorted by distance_m ascending
     - radius is in METERS: a place ~300 m away appears at radius=500 but not radius=100
     - near with a malformed value ("abc", "40.7") -> 422; radius=0 -> 422

@@ -1,13 +1,15 @@
 """backend/app/models/favorite.py: `favorites` table (a user's saved places).
 
-TO BUILD: class `Favorite(Base)`, __tablename__ = "favorites"
-    favorite_id integer, primary key (surrogate key)
+STATUS: BUILT (Nov 17). Table created by migration 3630a67b3ab6; used by routers/favorites.py (Nov 21).
+
+class `Favorite(Base)`, __tablename__ = "favorites"
+    favorite_id integer, primary key (surrogate key, kept by decision; see docs/decisions.md)
     user_id     FK -> users.user_id,   ON DELETE CASCADE, NOT NULL
     place_id    FK -> places.place_id, ON DELETE CASCADE, NOT NULL
-    created_at  timestamptz, NOT NULL, default now()
-  UNIQUE (user_id, place_id). This makes "favorite the same place twice" impossible at the
-  database level, so routers/favorites.py can rely on it. (Decision: favorite_id was kept as a
-  surrogate PK; the unique constraint carries the real rule.)
+    created_at  timestamptz, NOT NULL, server default now()
+  UNIQUE (user_id, place_id): "favorite the same place twice" is impossible at the database level,
+  so the router can rely on it (an IntegrityError means "already a favorite").
+  This is the only table that cascades from places: a deleted place just disappears from favorites.
 """
 
 from app.database import Base

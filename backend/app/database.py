@@ -1,18 +1,23 @@
-"""backend/app/database.py: database engine, session, and declarative Base.
+"""backend/app/database.py: database engine, session factory, declarative Base and `get_db`.
 
-Express comparison: the file where you create your Sequelize/Knex instance and export it.
+STATUS: BUILT (Nov 16).
 
-TO BUILD
-  - `engine = create_engine(settings.database_url, pool_pre_ping=True)`
-  - `SessionLocal = sessionmaker(bind=engine, autoflush=False)`: a factory for sessions.
-    A session ≈ one "conversation" with the DB: you add/query objects, then commit.
-  - `class Base(DeclarativeBase)`: all models inherit from this; Alembic reads
-    Base.metadata to know which tables should exist.
-  - `def get_db()`: a FastAPI DEPENDENCY (generator):
-        opens a session -> yields it to the endpoint -> always closes it afterwards
-        (try/finally). Endpoints receive it with `db: Session = Depends(get_db)`.
-        (Express comparison: middleware that attaches `req.db` and cleans up after.)
-  - Do not create tables here (no Base.metadata.create_all). Alembic owns the schema.
+Express comparison: the file where you create and export your database connection.
+
+WHAT IT CONTAINS
+  engine        create_engine(settings.database_url, pool_pre_ping=True): the connection pool;
+                pre-ping drops dead connections instead of failing the next request.
+  SessionLocal  sessionmaker(bind=engine, autoflush=False): a factory for sessions. A session is
+                one conversation with the DB: add/query objects, then commit (or roll back).
+  Base          DeclarativeBase subclass. Every model inherits from it, and Alembic reads
+                Base.metadata (via `import app.models`) to know which tables should exist.
+  get_db()      FastAPI dependency (a generator): opens a session, yields it to the endpoint,
+                always closes it afterwards (try/finally). Endpoints take it with
+                `db: Session = Depends(get_db)`. (Express comparison: middleware that attaches
+                `req.db` and cleans up after the response.)
+
+Tables are NOT created here (no Base.metadata.create_all): Alembic owns the schema
+(see migrations/).
 """
 from app.config import settings
 from sqlalchemy.orm import sessionmaker, DeclarativeBase

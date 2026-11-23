@@ -1,19 +1,21 @@
 """backend/app/models/route.py: `routes` table (one saved trip).
 
-A route owns its stops (route_stop.py) and legs (route_leg.py).
+STATUS: BUILT (Nov 17). Table created by migration 3630a67b3ab6; filled by POST /routes (Nov 22).
 
-TO BUILD: class `Route(Base)`, __tablename__ = "routes"
+A route owns its stops (route_stop.py) and legs (route_leg.py); both point back here with ON DELETE CASCADE.
+
+class `Route(Base)`, __tablename__ = "routes"
     route_id       integer, primary key
-    user_id        FK -> users.user_id, ON DELETE CASCADE, NOT NULL, indexed
+    user_id        FK -> users.user_id, ON DELETE CASCADE, NOT NULL, indexed (`ix_routes_user_id`)
     title          string, NOT NULL      <- user-supplied, or auto "Stop A -> Stop B -> Stop C"
     start_time     timestamptz, NOT NULL <- when the user leaves the first stop's start
     total_minutes  integer, NOT NULL     <- travel minutes + visit minutes for ALL stops
-    routing_mode   string, NOT NULL      <- "otp" | "fallback": records HOW it was computed,
-                                            so the UI/slides can be honest about estimate quality
-    created_at     timestamptz, NOT NULL, default now()
+    routing_mode   string, NOT NULL      <- "otp" | "fallback": records HOW it was computed, so the UI
+                                            can say honestly whether times are estimates
+    created_at     timestamptz, NOT NULL, server default now()
 
-  Relationships: stops (ordered by position), legs (ordered by leg index);
-  cascade delete so removing a route removes both.
+No `relationship()` attributes are defined: services query stops and legs by route_id (ordered by
+position / leg_index).
 """
 from app.database import Base
 from datetime import datetime
