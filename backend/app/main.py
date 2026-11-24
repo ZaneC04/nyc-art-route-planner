@@ -1,30 +1,29 @@
 """backend/app/main.py: application entry point.
 
-STATUS: PARTIALLY BUILT (Nov 16, router added Nov 19).
-
-Express comparison: this is your `app.js` / `server.js`. It creates the app, attaches
-middleware, mounts routers, and is what uvicorn runs (`uvicorn app.main:app`).
+STATUS: BUILT for everything except /routes (Nov 16, routers added Nov 19-24). The routes router is added Nov 25.
 
 BUILT
-  - `app = FastAPI(title="NYC Art Route Planner")`. FastAPI serves interactive docs at /docs
-    (Swagger) and /redoc: use /docs to try every endpoint before the frontend exists.
+  - `app = FastAPI(title="NYC Art Route Planner")`. FastAPI serves interactive docs at /docs (Swagger) and /redoc: use /docs
+    to try every endpoint (its Authorize button takes a token from POST /auth/login).
   - `GET /health` -> 200 {"status": "ok"}  (a plain "is the API up?" check; it does NOT touch the DB)
-  - `app.include_router(places.router)`  -> GET /places, GET /places/{place_id}
+  - Routers: places (GET /places, GET /places/{place_id}), auth (POST /auth/register, POST /auth/login, GET /auth/me),
+    favorites (POST/GET/DELETE /favorites...). Each is added with `app.include_router(...)`.
+  - CORS middleware (Nov 24): `app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list,
+    allow_credentials=False, allow_methods=["*"], allow_headers=["*"])`. The allowed origin is the React dev server
+    (http://localhost:5173, from CORS_ORIGINS in .env). allow_credentials=False because auth is a Bearer header, not cookies.
+    Checked with curl: a preflight from localhost:5173 gets access-control-allow-origin and allow-headers: authorization; a request
+    from another origin gets no access-control-allow-origin header, so a browser would not let that page read it.
 
 STILL TO BUILD
-  1. CORS middleware (the `cors` npm package equivalent): allow `settings.cors_origin_list`
-     (the React dev server, http://localhost:5173), credentials=False (Bearer header, not
-     cookies), all methods, all headers. Needed before the frontend (Nov 23).
-  2. Mount the other routers as they are written (Nov 21-22):
-        app.include_router(auth.router)        # /auth/*
-        app.include_router(favorites.router)   # /favorites/*
-        app.include_router(routes.router)      # /routes/*
-  3. Optional: make /health run `SELECT 1` (Depends(get_db)) and return 503
+  1. `app.include_router(routes.router)` -> POST /routes, GET /routes/{route_id} (Nov 25).
+  2. Optional: make /health run `SELECT 1` (Depends(get_db)) and return 503
      {"status": "error", "db": "unreachable"} when the DB can't be reached.
-  4. No business logic here. Keep this file short.
+  No business logic here. Keep this file short.
 """
 from fastapi import FastAPI
-from app.routers import places
+from app.routers import places, auth, favorites
+from fastapi.middleware.cors import CORSMiddleware
+from app.config import settings
 
 app = FastAPI(title="NYC Art Route Planner")
 
@@ -33,5 +32,6 @@ def health():
    return {'status': 'ok'}
 
 app.include_router(places.router)
-
-
+app.include_router(auth.router)
+app.include_router(favorites.router)
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_credentials=False, allow_methods=['*'], allow_headers=["*"])

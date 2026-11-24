@@ -26,6 +26,9 @@ Rule: nothing new starts after Fri Nov 27; the weekend is slides, not features.
   `limit` default raised to 1000 so the map can load all 765 places. Temporary art moved to stretch (permanent art only for the MVP).
 - **Nov 23 (spike):** OTP works. Downloads (GTFS + OSM), `clip_osm.sh`, `otp` compose service (image 2.10.0), one real subway trip via GraphQL `planConnection`;
   see decisions.md for the result and the `--build --save --serve` gotcha (use `--load`). `scripts/otp_smoke_test.sh` done (checks 3 failure modes).
+- **Nov 24:** auth, favorites and CORS done. `services/security.py` (bcrypt + JWT, `InvalidToken`), `schemas/auth.py`, `dependencies.py` (`get_current_user`),
+  `routers/auth.py` (register, login, me), `schemas/favorite.py`, `routers/favorites.py` (POST idempotent 201/200, GET newest first, DELETE 204),
+  `favorite_places()` in `places_query.py`, CORS middleware in `main.py`. All checked by hand; JWT chosen over sessions (decisions.md).
 - **Nov 20-22:** not worked. On Nov 23 the schedule was rebased onto Nov 23-27 (see Day-by-day). Nothing from the OTP spike, auth or routes exists yet.
 
 ## Scope
@@ -71,7 +74,7 @@ needs extra time (see "Hours check" below).
 | ~~Sat Nov 21~~ | not done | (moved to Tue Nov 24) | |
 | ~~Sun Nov 22~~ | not done | (moved to Wed Nov 25) | |
 | Mon Nov 23 | done | **OTP spike (hard box)**: download GTFS + OSM, clip OSM to NYC, `otp` service in compose (pinned tag), graph build, one test trip via `otp_smoke_test.sh`; decide OTP vs fallback | One trip returns legs + geometry. **Confirmed: OTP works (Met to Brooklyn Bridge Park: WALK, SUBWAY C, WALK, 60 min); `fallback.py` not needed. See Progress log** |
-| Tue Nov 24 | 3 h | Auth (`security.py`, schemas, `/auth/*`, `get_current_user`) + Favorites API; add CORS to `main.py` | Token from `/auth/login` unlocks `/favorites`; all favorites endpoints work in `/docs` |
+| Tue Nov 24 | done | Auth (`security.py`, schemas, `/auth/*`, `get_current_user`) + Favorites API; add CORS to `main.py` | Token from `/auth/login` unlocks `/favorites`; all favorites endpoints work in `/docs`. **Confirmed (curl, incl. a second user). See Progress log** |
 | Wed Nov 25 | 3-4.5 h | `POST /routes` (OTP or fallback, flat visit time, totals, save route/stops/legs) and `GET /routes/{route_id}`. If the spike failed, also build `fallback.py` + `nearest_station()` (+1.5 h) | 2-5 place ids return a route with legs, steps and total minutes. **Backend feature-complete** |
 | Thu Nov 26 (Thanksgiving) | 3 h | Frontend scaffold (Vite, Router), Leaflet map with markers from `/places` (+ OSM attribution), Login page + token handling | Markers render; you can log in from the UI |
 | Fri Nov 27 | 4 h | Frontend: favorite button + Favorites page, route builder (select 2-5, submit), draw route line, Steps, total time; README; clean `docker compose up` test | Log in, favorite a place, build a route from the UI; fresh clone runs end to end. **Feature freeze** |

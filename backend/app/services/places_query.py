@@ -1,6 +1,6 @@
 """backend/app/services/places_query.py: PostGIS queries for places. The "spatial database" showcase.
 
-STATUS: PARTIALLY BUILT (Nov 19). `get_place` and `search_places` are done and checked against the live API.
+STATUS: PARTIALLY BUILT (Nov 19, favorites added Nov 24). `get_place`, `search_places` and `favorite_places` are done and checked against the live API.
 
 BUILT
   _place_columns()   the 13 selected columns, shared by both queries: the table columns plus
@@ -19,6 +19,12 @@ BUILT
       radius 20000 -> 702 places; radius 50 -> []. The geography cast may stop PostgreSQL from using the GiST
       index; irrelevant at 765 rows (use EXPLAIN and a bbox pre-filter if it ever matters).
 
+  favorite_places(db, user_id) -> list[Row]                                              (added Nov 24, used by GET /favorites)
+      select(*_place_columns()) joined to favorites (`.join(Favorite, Favorite.place_id == Place.place_id)`), filtered with
+      `.where(Favorite.user_id == user_id)` (the id always comes from the logged-in user, never from the request) and
+      `.order_by(Favorite.created_at.desc())`, newest favorite first. No on-view filter: a favorited piece stays in the list.
+      Rows have the same fields as get_place (so they fit PlaceOut); distance_m is not selected.
+
 STILL TO BUILD
   nearest_station(db, lat, lng) -> (name, lat, lng, distance_m)       [used only by fallback.py]
       Needs subway station coordinates (a small `stations` table loaded from the GTFS stops.txt, location_type=1,
@@ -29,6 +35,7 @@ from sqlalchemy.orm import Session
 from geoalchemy2 import Geography
 from app.models.place import Place
 from datetime import date
+from app.models.favorite import Favorite
 
 def _place_columns():
     return [
@@ -64,4 +71,8 @@ def search_places(db, near, radius_m, limit, today):
 
         stmt = (select(*_place_columns(), distance).where(on_view, within).order_by(distance).limit(limit))
     
+    return db.execute(stmt).all()
+
+def favorite_places(db, user_id):
+    stmt = select(*_place_columns()).join(Favorite, Favorite.place_id == Place.place_id).where(Favorite.user_id == user_id).order_by(Favorite.created_at.desc())
     return db.execute(stmt).all()

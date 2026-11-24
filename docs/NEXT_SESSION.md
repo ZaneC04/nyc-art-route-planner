@@ -1,45 +1,48 @@
-# Next session: Tue Nov 24 (est. 3 h): auth + favorites API (+ CORS)
+# Next session: Wed Nov 25 (est. 3-4.5 h): routes (`POST /routes`, `GET /routes/{route_id}`)
 
-**Goal:** register and log in from `/docs`, and use the token to add, list and remove favorites.
-**Done when:** `POST /auth/register` and `POST /auth/login` work; `GET /auth/me` with the token returns your user; with the token you can
-`POST /favorites/{place_id}`, `GET /favorites` (a list of `PlaceOut`) and `DELETE /favorites/{place_id}`; without a token those return 401;
-`main.py` has the CORS middleware (the React dev server on `http://localhost:5173`).
+**Goal:** send 2-5 place ids to `POST /routes` and get back a full timed subway route; fetch it again with `GET /routes/{route_id}`.
+**Done when:** in `/docs` (logged in with the Authorize button), `POST /routes` with `{"place_ids": [1, 2, 3], "start_time": "2026-11-25T12:00:00-05:00"}` returns 201 with
+3 stops and 2 legs (each with duration, steps and a line geometry) and a `total_minutes`; `GET /routes/{route_id}` returns the same body; another user gets 404; an unknown
+place gives 404, 1 or 6 ids or duplicates give 422, a start time outside the feed window gives 422, OTP stopped gives 502; and nothing is saved on any failure.
+This is the heaviest backend day and the end of the backend: protect it.
 
-## Where things stand (end of Mon Nov 23)
+## Where things stand (end of Tue Nov 24)
 | Done | Notes |
 |---|---|
-| Docker stack: `db` + `api` + **`otp`** | `docker compose up -d`; otp serves the saved graph with `--load` on :8080 |
-| 6 models + Alembic migration `3630a67b3ab6` | tables exist, `users` and `favorites` are empty |
-| 765 permanent art places + `GET /places`, `GET /places/{place_id}` | checked live |
-| **OTP spike: DONE, OTP works** | `scripts/otp_smoke_test.sh` prints `OK: 3 legs, 60 min, modes: WALK SUBWAY WALK`; `scripts/download_data.sh`, `scripts/clip_osm.sh` built; API facts for the Python client are in `services/otp_client.py`'s docstring |
-| Docs | SCHEDULE rebased to finish Fri Nov 27; decisions has the OTP result and the `--build --save --serve` gotcha |
+| Docker stack: `db`, `api`, `otp` | OTP 2.10.0 serves the saved graph (`--load`); `scripts/otp_smoke_test.sh` passes |
+| 6 tables, 765 places, `GET /places`, `GET /places/{place_id}` | |
+| **Auth**: `/auth/register`, `/auth/login`, `/auth/me`; `get_current_user` | bcrypt + JWT; test account `me@example.com` / `longenough1` is in the dev DB |
+| **Favorites**: POST (201/200), GET, DELETE (204) | checked, including that one user can't touch another's |
+| **CORS** for `http://localhost:5173` | |
+| Docs | SCHEDULE (Tue done), decisions, README progress and API tables, docstrings of every built file |
 
-**Not done:** auth, favorites, `/routes` (needs `otp_client.py`, `route_builder.py`), the frontend. Temporary art and the pytest suite are stretch.
+**Not done:** `/routes`, the frontend. The OTP facts you need (query, fields, polyline, error handling) are in the docstring of `services/otp_client.py`.
 
 ## Start-up checklist (5 min)
-1. `cd /home/zane/Development/projects/nyc-art-route-planner`; Docker Desktop running.
-2. `docker compose up -d` and `docker compose ps` (db healthy, api and otp running; otp takes about 15 s).
-3. `./scripts/otp_smoke_test.sh` still prints OK (optional but quick); `http://localhost:8000/docs` opens.
+1. Docker Desktop running; `docker compose up -d`; `docker compose ps` (db healthy, api and otp running; otp takes about 15 s).
+2. `./scripts/otp_smoke_test.sh` prints OK (the date inside it must stay inside 2026-11-01 .. 2027-05-15).
+3. Log in once for a token to use in `/docs`: `POST /auth/login` with the test account.
 
 ## Plan (in this order; each file's docstring has the full spec)
 | # | File | Est. | New idea |
 |---|---|---|---|
-| 1 | `services/security.py`: bcrypt hash/verify, create/decode a JWT | 30 min | Password hashing and JSON Web Tokens (`bcrypt`, `PyJWT`) |
-| 2 | `schemas/auth.py`: `RegisterIn`, `LoginIn`, `TokenOut`, `UserOut` | 15 min | Request-body validation with Pydantic (`EmailStr`, min password length) |
-| 3 | `dependencies.py`: `get_current_user` | 30 min | A FastAPI dependency that reads `Authorization: Bearer <token>` and loads the user (the nearest thing to Express auth middleware) |
-| 4 | `routers/auth.py`: `POST /auth/register`, `POST /auth/login`, `GET /auth/me` | 40 min | Status codes (201, 401, 409), duplicate-email handling |
-| 5 | `schemas/favorite.py` + `routers/favorites.py`: add, list, remove | 45 min | Joining favorites to places, `UniqueConstraint` as the "already favorited" rule |
-| 6 | `main.py`: CORS middleware and the three new `include_router` lines | 15 min | Browsers block cross-origin requests unless the API says otherwise |
+| 1 | `schemas/route.py`: `RouteCreate`, `StepOut`, `LegOut`, `StopOut`, `RouteOut` | 40 min | **Nested models**, `Literal` types, a **validator** that rejects duplicate ids (`field_validator`), GeoJSON `LineString` as the leg geometry |
+| 2 | `services/otp_client.py`: `get_leg`, `LegResult`, `NoRouteFoundError`, `RoutingUnavailableError` | 60 min | **httpx** POST to the GraphQL API, decoding an **encoded polyline** into points, turning every failure into your own two exceptions |
+| 3 | `services/route_builder.py`: `build_route` | 60 min | The **running clock** (each leg is requested at its real departure time), totals, saving route + stops + legs in **one transaction** (`db.flush()` for ids) |
+| 4 | `routers/routes.py`: `POST /routes`, `GET /routes/{route_id}`; mount it in `main.py` | 45 min | Mapping your exceptions to 404 / 422 / 502 (`HTTPException`), building `RouteOut` from rows (leg `geom` to GeoJSON with `ST_AsGeoJSON`), "404 not 403" for other users' routes |
+| 5 | Try everything in `/docs` and with `docker compose stop otp` (expect 502) | 20 min | |
 
-Try each in `/docs` (the "Authorize" button takes the token). Cut order if time is short: nothing here, auth + favorites are in the "never drop" list.
+If the PostGIS-to-GeoJSON step or the polyline decoder eat the time, ask early rather than losing the afternoon. `fallback.py` is NOT needed (OTP works).
+
+## Cut order if time runs short (see SCHEDULE.md; the frontend starts Thursday)
+Steps display in the UI, then the Favorites page. Never drop: a 2-5 stop route with total time.
 
 ## Small loose ends (optional, 5 min each)
 - Add `PYTHONDONTWRITEBYTECODE=1` to the `api` environment in compose.
 - `main.py`: `/health` does not check the database yet.
-- `alembic.ini` line `sqlalchemy.url = settings.database_url` is an unused placeholder (env.py overrides it).
-- Decide: `UniqueConstraint('route_id','place_id')` on `route_stops` (needs a new migration if yes).
-- `JWT_SECRET` in `.env` should be a real random value: `python3 -c "import secrets; print(secrets.token_hex(32))"`.
+- `alembic.ini` line `sqlalchemy.url = settings.database_url` is an unused placeholder.
+- Decide: `UniqueConstraint('route_id','place_id')` on `route_stops` (needs a migration; the API already rejects duplicate ids).
+- `schemas/favorite.py` still imports `EmailStr, Field` it doesn't use.
 
-## After Tuesday (see SCHEDULE.md; the project must be done by Fri Nov 27, weekend = presentation)
-Wed Nov 25: `otp_client.py` + `route_builder.py` + `POST /routes` / `GET /routes/{route_id}` (3-4.5 h) · Thu Nov 26 (Thanksgiving): frontend scaffold, map, login (3 h) ·
-Fri Nov 27: favorites, route builder, route line, README, clean-clone test (4 h). About 3 h/day: see "Hours check" and the cut order in SCHEDULE.md.
+## After Wednesday (see SCHEDULE.md; the project must be done by Fri Nov 27, weekend = presentation)
+Thu Nov 26 (Thanksgiving): frontend scaffold (Vite, Router), Leaflet map with markers, login page (3 h) · Fri Nov 27: favorites, route builder, route line, README, clean-clone test (4 h).

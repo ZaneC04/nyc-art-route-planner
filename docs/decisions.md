@@ -131,3 +131,22 @@ route{shortName} legGeometry{points} steps{relativeDirection streetName distance
 polyline (precision 5). `dateTime: {earliestDeparture: "2026-11-24T12:00:00-05:00"}` needs a UTC offset (EST is -05:00 until Mar 2027).
 Transit legs have `steps: []`: their `from`/`to` stop names and `route.shortName` become the step. Introspection with several `__type` in one query
 is rejected as "bad faith"; ask for one type per request. GraphiQL is at `/graphiql`.
+
+## 2026-11-24: Auth uses JWT Bearer tokens (not session cookies)
+Login returns a JSON Web Token (a signed note `{sub: user_id, iat, exp}`, signed with `JWT_SECRET`); the frontend sends it as
+`Authorization: Bearer <token>`, and `get_current_user` verifies the signature and expiry, so the server stores no sessions.
+Considered: (1) **session cookies**: the React dev server (`:5173`) and the API (`:8000`) are different origins, so cookies would need CORS with
+credentials, `fetch(..., credentials: "include")`, `SameSite` settings and CSRF protection; (2) **random tokens stored in a `sessions` table**: no JWT
+and no cookies, but a new table, a migration and a database lookup on every request (about +30 min). JWT is the smallest change: CORS stays
+`allow_credentials=False`, and the PyJWT code is two calls (`jwt.encode`, `jwt.decode`) in `services/security.py`. Passwords are hashed with bcrypt
+(only the first 72 bytes count, so the register schema caps the password length). Tokens expire after `ACCESS_TOKEN_EXPIRE_MINUTES` (60); there is no refresh token
+and no logout endpoint in the MVP (the frontend just forgets the token).
+**Known limitation:** the register password limit is 8-72 CHARACTERS (`Field(min_length=8, max_length=72)`), but bcrypt's limit is 72 BYTES. A 72-character password of multi-byte characters (emoji) would pass the schema and make `hash_password` raise `ValueError` (a 500). Accepted for the MVP; the proper fix is a Pydantic validator that counts `len(password.encode("utf-8"))`. Login has no length rules: `verify_password` returns False for an over-long password, so it is just a failed login.
+
+## 2026-11-24: Favorites API and CORS behaviour
+- `POST /favorites/{place_id}` is idempotent: 201 the first time, 200 (same `created_at`) if it already exists, 404 for an unknown place. The status code is
+  switched with a `response: Response` parameter. `DELETE` answers 204 with no body, or 404 `Favorite not found` (which is also what another user's favorite looks like).
+- `GET /favorites` returns the places themselves (the `PlaceOut` shape, newest favorite first), so the frontend has one place shape; the query lives in
+  `places_query.favorite_places()`. The user id always comes from the token, never from the URL or body.
+- CORS: only `CORS_ORIGINS` (the React dev server, `http://localhost:5173`) may read responses; `allow_credentials=False` because tokens travel in the `Authorization` header.
+- Auth responses: register and login failures never say which part was wrong (login uses one 401 for unknown email and wrong password).
