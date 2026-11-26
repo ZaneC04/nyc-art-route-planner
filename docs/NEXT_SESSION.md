@@ -1,10 +1,16 @@
-# Next session: Wed Nov 25 (est. 3-4.5 h): routes (`POST /routes`, `GET /routes/{route_id}`)
+# Resume point (Wed Nov 25, partly done): routes (`POST /routes`, `GET /routes/{route_id}`)
 
 **Goal:** send 2-5 place ids to `POST /routes` and get back a full timed subway route; fetch it again with `GET /routes/{route_id}`.
 **Done when:** in `/docs` (logged in with the Authorize button), `POST /routes` with `{"place_ids": [1, 2, 3], "start_time": "2026-11-25T12:00:00-05:00"}` returns 201 with
 3 stops and 2 legs (each with duration, steps and a line geometry) and a `total_minutes`; `GET /routes/{route_id}` returns the same body; another user gets 404; an unknown
 place gives 404, 1 or 6 ids or duplicates give 422, a start time outside the feed window gives 422, OTP stopped gives 502; and nothing is saved on any failure.
 This is the heaviest backend day and the end of the backend: protect it.
+
+## PROGRESS ON WED NOV 25 (done so far)
+- `schemas/route.py`: BUILT (RouteCreate with validators; StepOut, LineString, LegOut, StopOut, RouteOut).
+- `services/otp_client.py`: BUILT (QUERY with variables, LegResult, two exceptions, decode_polyline, get_leg), checked live incl. OTP stopped.
+- `services/route_builder.py`: BUILT (window check, ordered places, running clock, totals, one-transaction save), checked live.
+- **REMAINING: `routers/routes.py`** (POST + GET, mapping the builder's exceptions to 404/422/502, building `RouteOut`), mount it in `main.py`, then try it in `/docs` and with `docker compose stop otp`.
 
 ## Where things stand (end of Tue Nov 24)
 | Done | Notes |
