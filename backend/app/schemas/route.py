@@ -1,7 +1,7 @@
 """backend/app/schemas/route.py: request/response shapes for /routes. This is the contract the
 React route builder is written against, so decide it carefully.
 
-STATUS: BUILT (Nov 25). Checked by hand: RouteCreate with 1/6 ids, duplicates, times with/without an offset (winter and summer), a UTC time,
+STATUS: BUILT. Checked manually: RouteCreate with 1/6 ids, duplicates, times with/without an offset (winter and summer), a UTC time,
 a bad time; RouteOut built from a sample dict (accepted) and from bad ones (unknown step mode, missing geometry, a Point instead of a
 LineString, unknown routing_mode: all rejected with a 422-style error). Classes are defined bottom-up because a class must exist before
 another uses it as a field type: RouteCreate, StepOut, LineString, LegOut, StopOut, RouteOut.

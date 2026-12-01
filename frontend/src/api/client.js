@@ -1,7 +1,6 @@
 // frontend/src/api/client.js: the one place that talks to the FastAPI backend.
-// (Express comparison: a small axios instance with a base URL and auth interceptor.)
 //
-// STATUS: BUILT (Nov 26). Every function was run against the live API (Node, same fetch as the browser): public and protected
+// STATUS: BUILT. Every function was run against the live API (Node, same fetch as the browser): public and protected
 // calls, 204 -> null, 401/404/422 errors with readable text, API down, favorites add/list/remove, a real route with the snake_case body.
 //
 // BUILT

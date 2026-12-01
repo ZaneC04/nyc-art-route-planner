@@ -1,6 +1,6 @@
 """backend/ingest/clean.py: small shared helpers for messy CSV values.
 
-STATUS: PARTIALLY BUILT (Nov 18). Everything the inventory ingest needs is done and checked by hand
+STATUS: PARTIALLY BUILT. Everything the inventory ingest needs is done and checked manually
 (including 766 of 780 real inventory rows giving a valid coordinate). `parse_date` is still a stub:
 only the stretch temporary-art loader needs it.
 

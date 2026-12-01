@@ -1,15 +1,14 @@
 """backend/app/dependencies.py: shared FastAPI dependencies, mainly "who is logged in?"
 
-Express comparison: this is your auth middleware (the function that reads the
-Authorization header, verifies the JWT, and sets `req.user`). In FastAPI you attach it
-to a route with `Depends(...)` instead of `app.use(...)`.
+This is the app's authentication dependency: it reads the Authorization header, verifies the JWT and
+returns the logged-in user. It is attached to a route with `Depends(...)`.
 
-STATUS: BUILT (Nov 24). Checked by hand with a real user row and four cases (good token, no header, garbage token, unknown user).
+STATUS: BUILT. Checked manually with a real user row and four cases (good token, no header, garbage token, unknown user).
 
 BUILT
   bearer_scheme = HTTPBearer(auto_error=False)
-      Reads `Authorization: Bearer <token>` and gives /docs an "Authorize" button where you paste a token.
-      auto_error=False: a missing header gives `None` instead of FastAPI's own 403, so we answer with our own 401.
+      Reads `Authorization: Bearer <token>` and gives /docs an "Authorize" button where a token can be pasted.
+      auto_error=False: a missing header gives `None` instead of FastAPI's own 403, so the API answers with its own 401.
   get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme), db: Session = Depends(get_db)) -> User
         1. No credentials                      -> 401 {"detail": "Not authenticated"}
         2. Token invalid / expired / bad sig   -> 401 {"detail": "Invalid or expired token"}

@@ -1,10 +1,10 @@
 """backend/app/routers/auth.py: account creation and login.
 
-A router groups related endpoints (Express comparison: `express.Router()`), created with
+A router groups related endpoints, created with
 `router = APIRouter(prefix="/auth", tags=["auth"])` and mounted in main.py.
 Keep handlers thin: validate (schema) -> call a service -> return. Logic lives in services/.
 
-STATUS: BUILT (Nov 24). Mounted in main.py. All three endpoints checked with curl against the running API (results below).
+STATUS: BUILT. Mounted in main.py. All three endpoints checked with curl against the running API (results below).
 
 IMPLEMENTATION NOTES
   - register: body is a RegisterRequest (a Pydantic model parameter is read from the JSON body and validated first);
@@ -17,7 +17,7 @@ IMPLEMENTATION NOTES
     no hash is computed; accepted for this project.)
   - me: `current_user: User = Depends(get_current_user)`; the function just returns it.
 
-CHECKED (Nov 24): register "Me@Example.com" -> 201, stored lower-case with a $2b$12$ hash; same email in another case -> 409;
+CHECKED: register "Me@Example.com" -> 201, stored lower-case with a $2b$12$ hash; same email in another case -> 409;
   short password or bad email -> 422; login -> 200 with a bearer token (email matching is case-insensitive); wrong password,
   unknown email and a 1-character password -> the same 401; /auth/me with the token -> 200 UserOut, with no token ->
   401 "Not authenticated", with a bad token -> 401 "Invalid or expired token".

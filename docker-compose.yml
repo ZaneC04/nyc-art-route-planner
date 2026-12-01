@@ -1,14 +1,12 @@
 # docker-compose.yml
 # ---------------------------------------------------------------------------
 # Starts the whole backend stack with ONE command:   docker compose up
-# (Express comparison: like a script that starts your node server + your
-#  database + any other service together, each in its own isolated container.)
 #
-# STATUS: BUILT (db + api Nov 16-18, otp Nov 23). Three services: db, api, otp.
+# STATUS: BUILT. Three services: db, api, otp.
 #
 # 1) db  (BUILT)   postgis/postgis:16-3.4 (PostGIS image, not plain postgres). Reads POSTGRES_USER / PASSWORD / DB from
 #                  .env; named volume `pgdata` keeps data across `docker compose down`; `pg_isready` healthcheck so the
-#                  api waits; port 5432 published so you can use psql from the host. NOTE: Postgres only reads
+#                  api waits; port 5432 published so psql can be used from the host. NOTE: Postgres only reads
 #                  POSTGRES_PASSWORD the first time pgdata is created; DATABASE_URL's password must match it.
 # 2) api (BUILT)   build ./backend (backend/Dockerfile), env_file .env, depends_on db (service_healthy), port 8000
 #                  -> http://localhost:8000/docs. Volumes: `./backend:/app` (live reload with --reload) and

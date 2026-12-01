@@ -4,7 +4,7 @@ router = APIRouter(prefix="/favorites", tags=["favorites"])
 EVERY endpoint here requires login: `user: User = Depends(get_current_user)`.
 All return 401 {"detail": "Not authenticated"} (or "Invalid or expired token") without a valid token.
 
-STATUS: BUILT (Nov 24). Mounted in main.py. All three endpoints checked with curl, including a second user (results below).
+STATUS: BUILT. Mounted in main.py. All three endpoints checked with curl, including a second user (results below).
 
 IMPLEMENTATION NOTES
   - GET /favorites calls services/places_query.favorite_places(db, user.user_id): a join of places and favorites filtered by the
@@ -16,7 +16,7 @@ IMPLEMENTATION NOTES
   - DELETE has status_code=204 and no response_model (a 204 has no body); it looks up the row by (token user, place_id),
     so a user can never delete someone else's favorite: it just looks like "Favorite not found".
 
-CHECKED (Nov 24): POST 1 -> 201, again -> 200 (same created_at), place 999999 -> 404; POST 2 then GET -> [place 2, place 1]
+CHECKED: POST 1 -> 201, again -> 200 (same created_at), place 999999 -> 404; POST 2 then GET -> [place 2, place 1]
   with lat/lng; a second user gets [] and a 404 when trying to DELETE the first user's favorite; DELETE -> 204 with an empty
   body, again -> 404; no token -> 401 "Not authenticated", bad token -> 401 "Invalid or expired token".
 

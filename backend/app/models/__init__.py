@@ -1,6 +1,6 @@
 """backend/app/models/__init__.py
 
-STATUS: BUILT (Nov 17).
+STATUS: BUILT.
 
 Imports every model class (User, Favorite, Place, Route, RouteLeg, RouteStop) so that
 `import app.models` registers ALL six tables on Base.metadata. Alembic's autogenerate depends on

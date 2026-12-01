@@ -1,6 +1,6 @@
 // frontend/src/components/Steps.jsx: the turn-by-turn list for one leg.
 //
-// STATUS: BUILT (Dec 1). Checked against a real 3-stop route from the live API: each leg expands to its steps, minutes are >= 1,
+// STATUS: BUILT. Checked against a real 3-stop route from the live API: each leg expands to its steps, minutes are >= 1,
 // no images or icons are rendered.
 //   Props: leg (LegOut)
 //   - A plain <ol> with one <li> per step: the mode label ("Walk", "Subway", "Bus"), with the line as PLAIN TEXT for transit steps

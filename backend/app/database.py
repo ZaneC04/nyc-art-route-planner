@@ -1,8 +1,6 @@
 """backend/app/database.py: database engine, session factory, declarative Base and `get_db`.
 
-STATUS: BUILT (Nov 16).
-
-Express comparison: the file where you create and export your database connection.
+STATUS: BUILT.
 
 WHAT IT CONTAINS
   engine        create_engine(settings.database_url, pool_pre_ping=True): the connection pool;
@@ -13,8 +11,7 @@ WHAT IT CONTAINS
                 Base.metadata (via `import app.models`) to know which tables should exist.
   get_db()      FastAPI dependency (a generator): opens a session, yields it to the endpoint,
                 always closes it afterwards (try/finally). Endpoints take it with
-                `db: Session = Depends(get_db)`. (Express comparison: middleware that attaches
-                `req.db` and cleans up after the response.)
+                `db: Session = Depends(get_db)`.
 
 Tables are NOT created here (no Base.metadata.create_all): Alembic owns the schema
 (see migrations/).

@@ -1,6 +1,6 @@
 """backend/app/models/route.py: `routes` table (one saved trip).
 
-STATUS: BUILT (Nov 17). Table created by migration 3630a67b3ab6; filled by POST /routes (Nov 22).
+STATUS: BUILT. Table created by migration 3630a67b3ab6; filled by POST /routes.
 
 A route owns its stops (route_stop.py) and legs (route_leg.py); both point back here with ON DELETE CASCADE.
 

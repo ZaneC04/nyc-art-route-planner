@@ -1,17 +1,18 @@
 // frontend/src/pages/MapPage.jsx: the main screen. Map + place details + route builder.
 //
-// TO BUILD
-//   State: places[], selectedPlace, selectedForRoute[] (ordered, max 5), favoriteIds (Set), route (RouteOut|null)
-//   On mount: getPlaces() -> markers (all on-view places, about 800; fine without clustering).
-//             If logged in: getFavorites() -> favoriteIds.
-//   Layout: <MapView> filling most of the screen, a side panel with <RouteBuilder>.
+// STATUS: BUILT. Checked in a simulated browser against the live API (765 markers, 5-stop limit, favorites in and out, real routes).
+//   Props: user (null when logged out; from App.jsx).
+//   State: places[] (from GET /places, all 765 at once, no clustering), selectedForRoute[] (place objects in the order picked, max 5:
+//          that order IS the visiting order), route (RouteOut | null), favoriteIds (Set; loaded with getFavorites() when `user` is set).
+//   Layout: a flex row: <MapView> on the left, <RouteBuilder> in a 320 px side panel.
 //   Behaviors:
-//     - Click a marker -> popup (PlaceMarker) with title, artist, description and buttons:
-//         <FavoriteButton> (only meaningful when logged in; otherwise prompts login)
-//         "Add to route" / "Remove from route" (disabled once 5 are selected)
-//     - Optional: "Search this area" button using the map center -> getPlaces({ near, radius }).
-//     - When RouteBuilder returns a route, store it in `route`; MapView draws it and the panel shows
-//       the timeline, steps and total.
+//     - Click a marker -> popup (PlaceMarker): details, "Add to route" / "Remove from route" (disabled at 5), and the favorite toggle
+//       (shown when logged in; otherwise "Log in to save favorites.").
+//     - toggleRoute changes the selection and clears the current route, so a stale line and timeline never stay on screen.
+//     - toggleFavorite calls addFavorite / removeFavorite and then updates favoriteIds; a failed call leaves the heart as it was.
+//     - RouteBuilder returns the built route through onRouteBuilt (setRoute); MapView draws the line, the panel shows total and timeline.
+//     - Logged out: favoriteIds is passed down as an empty Set.
+// NOT BUILT: a "Couldn't load places" retry button (a plain error line is shown), "Search this area" with getPlaces({ near, radius }).
 
 import { useEffect, useState } from "react"
 import { getPlaces, getFavorites, addFavorite, removeFavorite } from "../api/client.js"
@@ -19,7 +20,6 @@ import MapView from "../components/MapView.jsx"
 import RouteBuilder from "../components/RouteBuilder.jsx"
 
 
-//   Loading + error states for the places request ("Couldn't load places" with a retry button).
 const MapPage = ({ user }) => {
         const [places, setPlaces] = useState([])
         const [loading, setLoading] = useState(true)
@@ -45,8 +45,6 @@ const MapPage = ({ user }) => {
         useEffect(() => {
             if (user) {
                 getFavorites().then(list => setFavoriteIds(new Set(list.map(p => p.place_id))))
-            } else {
-                setFavoriteIds(new Set())
             }
         }, [user])
     
@@ -73,7 +71,7 @@ const MapPage = ({ user }) => {
     if (error) return <p>{error}</p>
     return <div style={{ display: 'flex' }}>
         <div style={{ flex: 1 }}>
-            <MapView places={places} selectedForRoute={selectedForRoute.map(p => p.place_id)} onToggleRoute={toggleRoute} route={route} favoriteIds={favoriteIds} onToggleFavorite={toggleFavorite} isLoggedIn={!!user}/>
+            <MapView places={places} selectedForRoute={selectedForRoute.map(p => p.place_id)} onToggleRoute={toggleRoute} route={route} favoriteIds={user ? favoriteIds : new Set()} onToggleFavorite={toggleFavorite} isLoggedIn={!!user}/>
         </div>
         <div style={{ width: 320, padding: 8 }}>
             <RouteBuilder isLoggedIn={!!user} stops={selectedForRoute} onRemove={toggleRoute} onRouteBuilt={setRoute} route={route}/>

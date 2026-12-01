@@ -1,20 +1,15 @@
 // frontend/src/components/MapView.jsx: the Leaflet map (react-leaflet).
 //
-// STATUS: PARTLY BUILT (Nov 27). Checked in a simulated browser against the live API: the map mounts with 765 markers and the
-// "© OpenStreetMap contributors" attribution, no console errors. Real tiles and marker icons can only be judged in a real browser.
-//
-// BUILT
-//   Props: places
+// STATUS: BUILT. Checked in a simulated browser against the live API: 765 markers, attribution, popups, route line.
+//   Props: places, selectedForRoute (ids), onToggleRoute(place), route (RouteOut | null), favoriteIds (Set), onToggleFavorite(place),
+//          isLoggedIn.
 //   - <MapContainer> centered on NYC ([lat, lng] = [40.73, -73.97], zoom 12) with an explicit height (a Leaflet map collapses without one).
-//   - <TileLayer> OpenStreetMap tiles with attribution "© OpenStreetMap contributors" (REQUIRED).
-//   - One <Marker key={place.place_id} position={[place.lat, place.lng]}> per place, each with a <Popup> showing the title.
-//
-// STILL TO BUILD
-//   Props: selectedForRoute (ids), route (RouteOut | null), onSelectPlace(place)
-//   - Replace the plain markers with <PlaceMarker> (full popup, favorite and route buttons); mark places in the route (1-5 in order).
-//   - When `route` is set: draw <RouteLine>, and fit the map bounds to the route.
-//   - Coordinate order trap: places have lat/lng fields (fine), but route leg geometry is GeoJSON [lng, lat] and Leaflet wants [lat, lng].
-//   - If the default marker icons show as broken images in a production build, fix Leaflet's icon paths (see main.jsx).
+//   - <TileLayer> OpenStreetMap tiles with the REQUIRED attribution "© OpenStreetMap contributors".
+//   - One <PlaceMarker> per place (key = place_id); the route and favorite props are worked out per place here.
+//   - When `route` is set, <RouteLine /> draws it and re-frames the map.
+//   - Coordinate order: places carry lat/lng fields (fine); route leg geometry is GeoJSON [lng, lat] (swapped in RouteLine).
+//   - Marker icons: see main.jsx (explicit icon URLs, needed for production builds).
+// NOT BUILT: markers numbered 1-5 in route order (every marker uses the default icon; the popup button shows whether a place is selected).
 
 import { MapContainer, TileLayer } from "react-leaflet"
 import PlaceMarker from "./PlaceMarker"

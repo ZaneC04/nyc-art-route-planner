@@ -4,14 +4,14 @@
 # PURPOSE
 #   Download every external dataset into data/raw/ so the rest of the project
 #   works from LOCAL copies (reproducible, offline-friendly, and the MTA bus
-#   files change quarterly, so we keep our own copy).
+#   files change quarterly, so a local copy is kept).
 #
-# STATUS: BUILT for the MVP (Nov 18, extended Nov 23). Downloads three files into data/raw/ (all gitignored).
+# STATUS: BUILT for the MVP. Downloads three files into data/raw/ (all gitignored).
 #
 # WHAT IT DOES
 #   - `fetch <destination> <url>` skips a file that already exists ("have <file>, skipping"), otherwise runs
 #     `curl -L -f -o <file>.part <url> && mv <file>.part <file>`. The `.part` name means an interrupted download never
-#     leaves a half-file under the real name (delete a stale `.part` by hand). Re-running is safe and cheap.
+#     leaves a half-file under the real name (delete a stale `.part` manually). Re-running is safe and cheap.
 #   - `set -euo pipefail`; `cd "$(dirname "$0")/.."` (works from any folder); `mkdir -p data/raw`; lists data/raw/ at the end.
 #   - Files:
 #       data/raw/public_art_inventory.csv   553 KB, 780 rows     https://data.cityofnewyork.us/api/views/2pg3-gcaa/rows.csv?accessType=DOWNLOAD
@@ -20,7 +20,7 @@
 #     Inside the api container the CSV is /data/raw/public_art_inventory.csv (compose mounts ./data at /data).
 #   - Next steps after downloading: scripts/clip_osm.sh (clips the OSM file and copies the GTFS zip into otp/data/).
 #
-# NOT IMPLEMENTED (no `--force` option: delete the file you want to re-download)
+# NOT IMPLEMENTED (no `--force` option: delete a file to re-download it)
 #   - STRETCH: data/raw/temporary_art.csv  https://data.cityofnewyork.us/api/views/3r2x-bnmj/rows.csv?accessType=DOWNLOAD
 #     (NOT the old data.gov "Directory of Temporary Public Art": its DNS is dead and zhrf-jnt6 is non-tabular),
 #     Percent for Art CSV (gzdv-qiga), bus GTFS zips, Met API.

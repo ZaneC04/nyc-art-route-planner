@@ -5,7 +5,7 @@
 #   Cut the whole-state New York OSM file down to NYC so OpenTripPlanner needs
 #   far less memory to build its graph.
 #
-# STATUS: BUILT (Nov 23). Run from anywhere:   ./scripts/clip_osm.sh [--force]
+# STATUS: BUILT. Run from anywhere:   ./scripts/clip_osm.sh [--force]
 #
 # WHAT IT DOES
 #   - `set -euo pipefail`, then `cd` to the repo root (works from any folder).

@@ -1,6 +1,6 @@
 """backend/ingest/temporary_art.py: load NYC Parks "Temporary Art Program" (dataset 3r2x-bnmj).
 
-STATUS: STRETCH, NOT BUILT (moved out of the MVP on Nov 19: the MVP map shows permanent art only).
+STATUS: STRETCH, NOT BUILT (out of the MVP: the MVP map shows permanent art only).
 Needs, in order: a `temporary_art.csv` download in scripts/download_data.sh, `parse_date` in clean.py, this loader,
 and a `--source temporary` option in run_ingest.py. Nothing in the API or `places_query.py` has to change: the
 "on view now" filter and the places columns (is_temporary, installed_on, removed_on) already exist. About 1 hour.
@@ -37,5 +37,4 @@ TO BUILD   load(db, csv_path) -> LoadSummary(read, inserted, updated, skipped)
 
   Heads-up when testing: a piece can have installed_on in the future (not yet on view), so
   the on-view rule needs BOTH bounds, not just removed_on.
-  Cut this loader first if the schedule slips (see docs/SCHEDULE.md "If you fall behind").
 """

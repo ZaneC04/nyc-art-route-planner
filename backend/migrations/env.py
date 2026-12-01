@@ -1,6 +1,6 @@
-"""backend/migrations/env.py: Alembic's runtime hook (imported every time you run an `alembic` command).
+"""backend/migrations/env.py: Alembic's runtime hook (imported every time an `alembic` command runs).
 
-STATUS: BUILT (Nov 17). This is the file `alembic init` generates, with three edits:
+STATUS: BUILT. This is the file `alembic init` generates, with three edits:
   1. Database URL: `config.set_main_option("sqlalchemy.url", settings.database_url)`, so the password stays in
      .env and never in alembic.ini.
   2. `target_metadata = Base.metadata` after `import app.models`: this is how autogenerate learns which tables
@@ -8,9 +8,9 @@ STATUS: BUILT (Nov 17). This is the file `alembic init` generates, with three ed
   3. `include_object`: ignores every table that exists in the database but has no model. The postgis/postgis image
      installs PostGIS and its Tiger geocoder / topology add-ons (`spatial_ref_sys` plus about 36 tables in the
      `tiger` and `topology` schemas); without the filter autogenerate writes `drop_table` for all of them.
-     Trade-off: deleting a model later will not generate its `drop_table`; write that line by hand.
+     Trade-off: deleting a model later will not generate its `drop_table`; write that line manually.
 
-Everyday commands (run inside the api container; `-u` keeps the generated file owned by you):
+Everyday commands (run inside the api container; `-u` keeps the generated file owned by the host user):
     docker compose exec -u $(id -u):$(id -g) api alembic revision --autogenerate -m "describe the change"
     docker compose exec api alembic upgrade head
     docker compose exec api alembic downgrade -1

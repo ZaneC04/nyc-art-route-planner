@@ -1,4 +1,4 @@
-"""backend/tests/conftest.py: shared pytest fixtures (Express comparison: Jest setup file + helpers).
+"""backend/tests/conftest.py: shared pytest fixtures.
 
 TO BUILD
   - `db` fixture: a SQLAlchemy session against a TEST database (separate from dev data,

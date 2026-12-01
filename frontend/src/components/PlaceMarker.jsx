@@ -1,15 +1,13 @@
 // frontend/src/components/PlaceMarker.jsx: one marker + its popup.
 //
-// STATUS: PARTLY BUILT (Nov 30).
-// BUILT
-//   Props: place, isInRoute, canAddToRoute, onToggleRoute(place)
-//   - <Marker position={[place.lat, place.lng]}> with Leaflet's default icon. The parent sets `key` (place.place_id).
-//   - <Popup>: title, artist (if any), "artwork_type · borough" (null parts dropped), description (if any), and one button:
-//     "Add to route" / "Remove from route", disabled with the tooltip "Max 5 stops" when the place is not selected and 5 are.
-// STILL TO BUILD
-//   Props: isFavorite, routeIndex (number|null), onToggleFavorite
-//   - <FavoriteButton /> in the popup; a numbered icon (1-5) for places in the route.
-//   - "Temporary: on view until <removed_on>" when is_temporary and removed_on exist (stretch: all MVP places are permanent).
+// STATUS: BUILT. Checked in a simulated browser: full and null-field places, the route button in all four states, the favorite
+//   toggle in and out of the database, and the logged-out prompt.
+//   Props: place, isInRoute, canAddToRoute, onToggleRoute(place), isFavorite, onToggleFavorite(place), isLoggedIn.
+//   - <Marker position={[place.lat, place.lng]}> with Leaflet's default icon (see main.jsx). The parent sets `key` (place_id).
+//   - <Popup>: title, artist (if any), "artwork_type · borough" (null parts dropped), description (if any), then:
+//       - "Add to route" / "Remove from route", disabled with the tooltip "Max 5 stops" when the place is not selected and 5 are.
+//       - Logged in: "☆ Favorite" / "★ Remove favorite". Logged out: "Log in to save favorites." (no API call).
+// NOT BUILT: numbered icons for places in the route; "Temporary: on view until <removed_on>" (stretch: all MVP places are permanent).
 import { Marker, Popup } from "react-leaflet";
 
 const PlaceMarker = ({ place, isInRoute, canAddToRoute, onToggleRoute, isFavorite, onToggleFavorite, isLoggedIn }) => {

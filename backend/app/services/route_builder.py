@@ -2,7 +2,7 @@
 
 The core business logic of the app. routers/routes.py calls build_route() and stores the result.
 
-STATUS: BUILT (Nov 25). Checked against the live OTP service and the database: a 3-place route saved correctly (route, 3 stops,
+STATUS: BUILT. Checked against the live OTP service and the database: a 3-place route saved correctly (route, 3 stops,
 2 legs with LineString geometry and steps) and was deleted again; a custom title is kept; a missing place and an out-of-range date
 raised the right errors and saved nothing.
 

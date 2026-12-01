@@ -1,6 +1,6 @@
 // frontend/src/pages/FavoritesPage.jsx: the logged-in user's saved places. Protected route.
 //
-// STATUS: BUILT (Dec 1). Checked against the live API (empty state, list, remove with the database checked, logged-out redirect).
+// STATUS: BUILT. Checked against the live API (empty state, list, remove with the database checked, logged-out redirect).
 //   - On mount: getFavorites() -> list of the user's saved places, newest first, with title, artist (if any) and borough.
 //     States: "Loading...", the error text, and the empty state "No favorites yet. Click a place on the map and choose ☆ Favorite.".
 //   - Each row has a Remove button: removeFavorite(place_id), then the row is dropped from the list without a reload.

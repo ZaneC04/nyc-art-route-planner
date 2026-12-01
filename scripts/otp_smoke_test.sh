@@ -2,10 +2,10 @@
 # scripts/otp_smoke_test.sh
 # ---------------------------------------------------------------------------
 # PURPOSE
-#   The pass/fail check for OpenTripPlanner (written for the Nov 23 spike): ask OTP for ONE subway trip between
+#   The pass/fail check for OpenTripPlanner: ask OTP for ONE subway trip between
 #   two known NYC points and confirm it comes back with a real itinerary.
 #
-# STATUS: BUILT (Nov 23). Run from anywhere:   ./scripts/otp_smoke_test.sh [departure-datetime]
+# STATUS: BUILT. Run from anywhere:   ./scripts/otp_smoke_test.sh [departure-datetime]
 #
 # WHAT IT DOES
 #   - Base URL from $OTP_BASE_URL (default http://localhost:8080; it runs on the host, not in a container).
@@ -20,11 +20,11 @@
 #       3. no itineraries              -> "FAIL: no itineraries (check the date window ...)"
 #       4. no leg with mode SUBWAY     -> "FAIL: itinerary has no SUBWAY leg"
 #          (a date outside the feed window gives a walk-only itinerary and lands here)
-#   - Success prints:  "OK: 3 legs, 60 min, modes: WALK SUBWAY WALK"   (checked Nov 23, Tuesday noon; Saturday gives 58 min).
+#   - Success prints:  "OK: 3 legs, 60 min, modes: WALK SUBWAY WALK"   (Tuesday noon; Saturday gives 58 min).
 #
 # EXIT CODE: 0 on success; 1 on any FAIL (the reason goes to stderr). Needs `curl` and `jq` on the host.
 #
-# Reuse: services/otp_client.py (Nov 25) sends the same query from Python with httpx.
+# Reuse: services/otp_client.py sends the same query from Python with httpx.
 
 set -euo pipefail
 BASE="${OTP_BASE_URL:-http://localhost:8080}"

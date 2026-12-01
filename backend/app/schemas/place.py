@@ -1,6 +1,6 @@
 """backend/app/schemas/place.py: response shape for places.
 
-STATUS: BUILT (Nov 19). Used by routers/places.py as `response_model`.
+STATUS: BUILT. Used by routers/places.py as `response_model`.
 
 class `PlaceOut(BaseModel)` (Pydantic: validates and documents what the API returns; shown in /docs)
     place_id: int

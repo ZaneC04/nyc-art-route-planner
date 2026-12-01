@@ -1,6 +1,6 @@
 """backend/app/models/route_leg.py: `route_legs` table (travel between two consecutive stops).
 
-STATUS: BUILT (Nov 17). Table created by migration 3630a67b3ab6; filled by POST /routes (Nov 22).
+STATUS: BUILT. Table created by migration 3630a67b3ab6; filled by POST /routes.
 
 A route with N stops has N-1 legs. Each leg stores what the router (OTP or fallback) returned, so
 reopening a route never calls OTP again.

@@ -1,23 +1,20 @@
 // frontend/src/components/RouteBuilder.jsx: side panel to assemble and generate a route.
 //
-// TO BUILD
-//   Props: selectedPlaces (ordered, 0-5), onReorder/onRemove, onRouteCreated(route), isLoggedIn
-//   - List the selected stops in order with remove buttons and up/down buttons for reordering
-//     (the order the user picks IS the visiting order; auto-optimizing is a stretch goal).
-//   - Start time input (datetime-local), default: next whole hour today.
-//     Note: transit data is only valid inside the GTFS feed window (2026-11-01 .. 2027-05-15);
-//     warn if the chosen date is outside it.
-//   - "Generate route" button: enabled only when logged in AND 2-5 stops selected.
-//     Logged out -> show "Log in to build a route".
-//   - Calls createRoute({ placeIds, startTime }). While waiting: spinner/"Finding route..."
-//     (can take seconds). Disable the button to prevent double submits.
-//   - Error messages from the API:
-//       422 "No transit route found between A and B" -> show it as-is
-//       502 "Routing service unavailable" -> "Routing is temporarily down, try again"
-//       401 -> redirect to /login
-//   - On success render the result: total time, then per stop "arrive HH:MM, stay N min", and for each leg
-//     its duration with <Steps />. If routing_mode === "fallback" show "Estimated times".
-//   - Optional MVP polish: "Clear route".
+// STATUS: BUILT. Checked in a simulated browser against the live API: stops in order, remove, button states, a real route with
+//   totals and times compared to the API, the three error messages, the logged-out prompt, OTP stopped.
+//   Props: stops (ordered, from MapPage), onRemove(place), onRouteBuilt(route), route (RouteOut | null), isLoggedIn.
+//   - Numbered list of the selected stops with a Remove button each; the order picked IS the visiting order.
+//   - Start time: <input type="datetime-local">, sent as a naive string that the API reads as New York time. Required, no default.
+//   - "Generate route" is enabled only with 2+ stops, a start time and a logged-in user; logged out shows "Log in to build a route."
+//     with a link to /login. While waiting the button reads "Finding route..." and is disabled (no double submits).
+//   - Calls createRoute({ placeIds, startTime }). Errors: 502 "Routing is temporarily down, try again", 401 "Please log in to build a
+//     route", anything else shows the API's message (for example "Start time must be between 2026-11-01 and 2027-05-15." or
+//     "No transit route found for this trip").
+//   - Result: "Total: N min (M min travelling)", then each stop with its arrival time in New York time and the visit minutes, and for
+//     every leg a <details> ("N min to next stop") that expands to <Steps /> (walk / subway steps).
+// NOT BUILT: up/down reordering, a default start time, a warning before submitting a date outside the feed window (the server error
+//   is shown instead), an explicit "Clear route" button (changing the selection clears it), the "Estimated times" label for
+//   routing_mode "fallback" (fallback.py was never needed), a redirect to /login on a 401 (a message is shown).
 
 import { useState } from "react"
 import { createRoute } from "../api/client.js"

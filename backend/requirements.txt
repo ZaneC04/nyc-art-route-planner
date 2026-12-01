@@ -1,18 +1,18 @@
-# Python dependencies (Express comparison: package.json "dependencies").
-# Pin exact versions (pkg==x.y.z) at first install on Nov 16, then keep them stable.
+# Python dependencies.
+# Pin exact versions (pkg==x.y.z) at first install, then keep them stable.
 
-fastapi==0.163.1            # web framework (≈ express)
-uvicorn[standard]==0.54.0  # server that runs FastAPI (≈ node + nodemon in dev)
-pydantic-settings==2.16.3  # typed env/config loading (≈ dotenv + validation)
+fastapi==0.163.1            # web framework
+uvicorn[standard]==0.54.0  # server that runs FastAPI
+pydantic-settings==2.16.3  # typed env/config loading
 email-validator==2.4.0    # lets pydantic validate email fields
 
-sqlalchemy==2.1.8         # ORM (≈ Sequelize)
+sqlalchemy==2.1.8         # ORM
 geoalchemy2==0.21.0        # PostGIS column types/functions for SQLAlchemy
 psycopg[binary]==3.3.9    # Postgres driver (v3). DATABASE_URL uses "postgresql+psycopg://"
-alembic==1.20.1            # migrations (≈ Knex/Sequelize migrations)
+alembic==1.20.1            # migrations
 
 bcrypt==5.0.0             # password hashing (use directly; passlib has compatibility issues)
-PyJWT==2.15.1              # create/verify JWTs (≈ jsonwebtoken)
-httpx==0.28.1              # HTTP client for calling OTP and downloading data (≈ axios/fetch)
+PyJWT==2.15.1              # create/verify JWTs
+httpx==0.28.1              # HTTP client for calling OTP and downloading data
 
-pytest==9.2.0             # tests (≈ jest)
+pytest==9.2.0             # tests

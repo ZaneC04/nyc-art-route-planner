@@ -1,6 +1,6 @@
 """backend/app/schemas/favorite.py: response shapes for /favorites.
 
-STATUS: BUILT (Nov 24). Checked by building one from a Favorite-like object.
+STATUS: BUILT. Checked by building one from a Favorite-like object.
 
 BUILT
   FavoriteOut   { place_id: int, created_at: datetime }     <- returned by POST /favorites/{place_id}
