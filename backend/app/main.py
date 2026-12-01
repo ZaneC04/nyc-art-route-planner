@@ -1,26 +1,37 @@
 """backend/app/main.py: application entry point.
 
-Express comparison: this is your `app.js` / `server.js`. It creates the app, attaches
-middleware, mounts routers, and is what uvicorn runs (`uvicorn app.main:app`).
+STATUS: BUILT (Nov 16, routers added Nov 19-26). All four routers are mounted: places, auth, favorites, routes.
 
-TO BUILD
-  1. Create `app = FastAPI(title="NYC Art Route Planner", version="0.1.0")`.
-     FastAPI auto-generates interactive docs at /docs (Swagger) and /redoc. You will use
-     /docs to test every endpoint before the frontend exists.
-  2. CORS middleware (≈ the `cors` npm package): allow origins from
-     settings.cors_origins (the React dev server, http://localhost:5173), allow
-     credentials=False (we use a Bearer header, not cookies), all methods, all headers.
-  3. Mount routers (≈ app.use("/auth", authRouter)):
-        app.include_router(auth.router)        # /auth/*
-        app.include_router(places.router)      # /places/*
-        app.include_router(favorites.router)   # /favorites/*
-        app.include_router(routes.router)      # /routes/*
-  4. Health check endpoint:
-        GET /health
-        200 -> {"status": "ok", "db": "ok"}   (runs `SELECT 1` against the DB)
-        503 -> {"status": "error", "db": "unreachable"}  when the DB can't be reached
-     Handy for docker-compose healthchecks and for "is my stack up?" debugging.
-  5. No business logic here. Keep this file short.
+BUILT
+  - `app = FastAPI(title="NYC Art Route Planner")`. FastAPI serves interactive docs at /docs (Swagger) and /redoc: use /docs
+    to try every endpoint (its Authorize button takes a token from POST /auth/login).
+  - `GET /health` -> 200 {"status": "ok"}  (a plain "is the API up?" check; it does NOT touch the DB)
+  - Routers: places (GET /places, GET /places/{place_id}), auth (POST /auth/register, POST /auth/login, GET /auth/me),
+    favorites (POST/GET/DELETE /favorites...), routes (POST /routes, GET /routes/{route_id}; Nov 26). Each is added with `app.include_router(...)`.
+  - CORS middleware (Nov 24): `app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list,
+    allow_credentials=False, allow_methods=["*"], allow_headers=["*"])`. The allowed origin is the React dev server
+    (http://localhost:5173, from CORS_ORIGINS in .env). allow_credentials=False because auth is a Bearer header, not cookies.
+    Checked with curl: a preflight from localhost:5173 gets access-control-allow-origin and allow-headers: authorization; a request
+    from another origin gets no access-control-allow-origin header, so a browser would not let that page read it.
 
-DAY: Nov 16 (hello world + health), routers get added as they are built.
+STILL TO BUILD
+  Optional: make /health run `SELECT 1` (Depends(get_db)) and return 503
+     {"status": "error", "db": "unreachable"} when the DB can't be reached.
+  No business logic here. Keep this file short.
 """
+from fastapi import FastAPI
+from app.routers import places, auth, favorites, routes
+from fastapi.middleware.cors import CORSMiddleware
+from app.config import settings
+
+app = FastAPI(title="NYC Art Route Planner")
+
+@app.get('/health')
+def health():
+   return {'status': 'ok'}
+
+app.include_router(places.router)
+app.include_router(auth.router)
+app.include_router(favorites.router)
+app.include_router(routes.router)
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list, allow_credentials=False, allow_methods=['*'], allow_headers=["*"])
