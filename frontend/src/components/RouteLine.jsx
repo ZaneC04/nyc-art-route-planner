@@ -8,3 +8,20 @@
 //   - Optionally color WALK sections differently from transit if steps carry per-step geometry
 //     (not required for the MVP; one color per leg is fine).
 //   - Rendered INSIDE <MapContainer> (it uses react-leaflet hooks/components).
+import { Polyline, useMap } from "react-leaflet"
+import { useEffect } from "react"
+
+const RouteLine = ( {route} ) => {
+    const lines = route.legs.map(leg => leg.geometry.coordinates.map(([lng, lat]) => [lat, lng]))
+    const map = useMap()
+
+    useEffect(() => {
+        map.fitBounds(lines.flat())
+
+    }, [route])
+
+    return <Polyline positions={lines} pathOptions={{ color: "red", weight: 4 }} />
+    
+}
+
+export default RouteLine
