@@ -2,10 +2,10 @@
 
 Discover public art in NYC, save favorites, and build a 2-5 stop day route using public transit.
 
-**Status (Nov 24):** in progress, backend about three quarters done. Built: the Docker stack (`db`, `api`, `otp`), six database tables via Alembic,
+**Status (Nov 26):** in progress, backend complete, frontend starting. Built: the Docker stack (`db`, `api`, `otp`), six database tables via Alembic,
 765 permanent art places, the places API (nearby search), auth (register, login, `me` with bcrypt + JWT), favorites, CORS, and a
-working OpenTripPlanner service (a real subway trip comes back from `scripts/otp_smoke_test.sh`). Not built yet: routes (`POST /routes`)
-and the frontend. The plan to finish by Fri Nov 27 is in
+working OpenTripPlanner service (a real subway trip comes back from `scripts/otp_smoke_test.sh`). Routes (`POST /routes`, `GET /routes/{route_id}`) are built and checked, including OTP down (502).
+Not built yet: the frontend. The plan to finish by Fri Nov 27 is in
 [docs/SCHEDULE.md](docs/SCHEDULE.md) and the next step is in [docs/NEXT_SESSION.md](docs/NEXT_SESSION.md). Files marked `STATUS: BUILT` in their
 docstring are done; the rest still contain only a `TO BUILD` outline.
 
@@ -22,7 +22,7 @@ data/       raw/ (gitignored downloads), fixtures/ (small committed samples for 
 docs/       schedule, architecture (written later), data sources, decision log
 ```
 
-## Progress (Tue Nov 24, 2026)
+## Progress (Thu Nov 26, 2026)
 | Area | State | Notes |
 |---|---|---|
 | Docker stack (`db`, `api`, `otp`) | Built | `docker compose up -d` |
@@ -30,11 +30,11 @@ docs/       schedule, architecture (written later), data sources, decision log
 | Six tables + Alembic migration | Built | `users`, `places`, `favorites`, `routes`, `route_stops`, `route_legs`; migration `3630a67b3ab6` |
 | Data ingestion | Built | 765 permanent art places from the NYC Public Art Inventory; `python -m ingest.run_ingest` is safe to re-run |
 | Places API | Built | `GET /places` (nearby search, nearest first, meters) and `GET /places/{place_id}` |
-| OTP routing service | Built (service only) | OTP 2.10.0 returns a real subway trip (`scripts/otp_smoke_test.sh` passes); the Python client is not written yet |
+| OTP routing service | Built | OTP 2.10.0 returns a real subway trip (`scripts/otp_smoke_test.sh` passes); `services/otp_client.py` and `services/route_builder.py` use it |
 | Auth (register, login, `me`) and favorites | Built | bcrypt + JWT; checked by hand, including that one user cannot touch another's favorites |
 | CORS | Built | allows the React dev server (`http://localhost:5173`) |
-| Routes API (`POST /routes`, `GET /routes/{route_id}`) | Not built | Planned Wed Nov 25 |
-| Frontend (React + Leaflet) | Not built | Planned Thu Nov 26 - Fri Nov 27 |
+| Routes API (`POST /routes`, `GET /routes/{route_id}`) | Built | 2-5 places in order, running clock, one-transaction save; 404 / 422 / 502 mapped; another user's route is a 404 |
+| Frontend (React + Leaflet) | In progress | Started Thu Nov 26, finishes Fri Nov 27 |
 | Automated tests, temporary art source | Stretch | MVP is checked by hand; MVP art is permanent art only |
 
 ## Tech specs
@@ -61,7 +61,7 @@ Backend versions are pinned in `backend/requirements.txt`.
 | `GET /places/{place_id}` | Built | 404 `Place not found` |
 | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` | Built | register 201 / 409 / 422; login returns a bearer token (one 401 for unknown email or wrong password); `me` needs the token |
 | `POST /favorites/{place_id}`, `GET /favorites`, `DELETE /favorites/{place_id}` | Built | needs login; POST is idempotent (201, then 200); GET returns places newest first; DELETE is 204 |
-| `POST /routes`, `GET /routes/{route_id}` | Planned | needs login; 2-5 distinct places in visiting order |
+| `POST /routes`, `GET /routes/{route_id}` | Built | needs login; POST takes 2-5 distinct `place_ids` in visiting order plus `start_time`; 201 with stops, legs (geometry, steps) and totals; 404 unknown place, 422 bad input / start time outside 2026-11-01..2027-05-15 / no transit route, 502 OTP down; GET returns 404 for a missing or other user's route |
 
 Try everything at http://localhost:8000/docs. Full specs are in the docstrings of `backend/app/routers/`.
 

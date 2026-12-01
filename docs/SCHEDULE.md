@@ -29,6 +29,13 @@ Rule: nothing new starts after Fri Nov 27; the weekend is slides, not features.
 - **Nov 24:** auth, favorites and CORS done. `services/security.py` (bcrypt + JWT, `InvalidToken`), `schemas/auth.py`, `dependencies.py` (`get_current_user`),
   `routers/auth.py` (register, login, me), `schemas/favorite.py`, `routers/favorites.py` (POST idempotent 201/200, GET newest first, DELETE 204),
   `favorite_places()` in `places_query.py`, CORS middleware in `main.py`. All checked by hand; JWT chosen over sessions (decisions.md).
+- **Nov 25-26:** routes done. `schemas/route.py`, `services/otp_client.py`, `services/route_builder.py`, `routers/routes.py` (POST + GET, `route_to_out`
+  helper), router mounted. Checked live on Nov 26: 201, own 200, other user 404, unknown place 404, bad date / duplicates / 1 place 422, no token 401,
+  OTP stopped 502. **Backend feature-complete.**
+- **Nov 27-Dec 1:** frontend built (Vite + React Router + Leaflet): login, map with 765 markers and popups, route selection (max 5),
+  route builder (times, totals, steps, route line), favorites (heart + page). Bug found in the browser and fixed Dec 1: routes came back
+  walking-only because `otp_client` took the first of one OTP itinerary; now it takes the fastest of five (details, tests and the
+  stretch regression test are in decisions.md, 2026-12-01).
 - **Nov 20-22:** not worked. On Nov 23 the schedule was rebased onto Nov 23-27 (see Day-by-day). Nothing from the OTP spike, auth or routes exists yet.
 
 ## Scope
@@ -75,7 +82,7 @@ needs extra time (see "Hours check" below).
 | ~~Sun Nov 22~~ | not done | (moved to Wed Nov 25) | |
 | Mon Nov 23 | done | **OTP spike (hard box)**: download GTFS + OSM, clip OSM to NYC, `otp` service in compose (pinned tag), graph build, one test trip via `otp_smoke_test.sh`; decide OTP vs fallback | One trip returns legs + geometry. **Confirmed: OTP works (Met to Brooklyn Bridge Park: WALK, SUBWAY C, WALK, 60 min); `fallback.py` not needed. See Progress log** |
 | Tue Nov 24 | done | Auth (`security.py`, schemas, `/auth/*`, `get_current_user`) + Favorites API; add CORS to `main.py` | Token from `/auth/login` unlocks `/favorites`; all favorites endpoints work in `/docs`. **Confirmed (curl, incl. a second user). See Progress log** |
-| Wed Nov 25 | 3-4.5 h | `POST /routes` (OTP or fallback, flat visit time, totals, save route/stops/legs) and `GET /routes/{route_id}`. If the spike failed, also build `fallback.py` + `nearest_station()` (+1.5 h) | 2-5 place ids return a route with legs, steps and total minutes. **Backend feature-complete** |
+| Wed Nov 25 | done (finished Thu Nov 26) |  `POST /routes` (OTP or fallback, flat visit time, totals, save route/stops/legs) and `GET /routes/{route_id}`. If the spike failed, also build `fallback.py` + `nearest_station()` (+1.5 h) | 2-5 place ids return a route with legs, steps and total minutes. **Backend feature-complete. Confirmed. See Progress log** |
 | Thu Nov 26 (Thanksgiving) | 3 h | Frontend scaffold (Vite, Router), Leaflet map with markers from `/places` (+ OSM attribution), Login page + token handling | Markers render; you can log in from the UI |
 | Fri Nov 27 | 4 h | Frontend: favorite button + Favorites page, route builder (select 2-5, submit), draw route line, Steps, total time; README; clean `docker compose up` test | Log in, favorite a place, build a route from the UI; fresh clone runs end to end. **Feature freeze** |
 | Sat-Sun Nov 28-29 | slides | Presentation prep only. Nothing new in the code | |
@@ -97,7 +104,7 @@ Never drop: auth, places on map, favorites, a 2-5 stop route with total time.
 - **End of Nov 17:** tables exist via Alembic. If Alembic is still fighting you, ask for help rather than losing the whole next day.
 - **End of Nov 19:** places queryable (`/places` works). **Reached.** Temporary art was cut to stretch instead of being a Nov 19 extra.
 - **End of Mon Nov 23:** OTP works or fallback chosen. **Reached: OTP works.**
-- **End of Wed Nov 25:** `POST /routes` works in `/docs`. The frontend then has only Thu + Fri (about 7 h), so protect this date.
+- **End of Wed Nov 25:** `POST /routes` works in `/docs`. **Reached Nov 26 (a day late).** The frontend then has only Thu + Fri (about 7 h), so protect this date.
   If it slips, drop OTP for the fallback and cut the Favorites page (keep only the popup toggle).
 
 ## Data notes (from link check, Nov 16)
