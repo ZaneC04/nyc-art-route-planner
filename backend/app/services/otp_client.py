@@ -3,7 +3,7 @@
 Isolates everything OTP-specific so the rest of the code deals with plain Python objects.
 If OTP is dropped, only this file (and fallback.py) change.
 
-STATUS: BUILT (Nov 25). Checked against the live OTP service: a real trip, a trip with no route, and OTP stopped.
+STATUS: BUILT. Checked against the live OTP service: a real trip, a trip with no route, and OTP stopped.
 
 VERIFIED ON NOV 23 (against the live OTP 2.10.0 service; scripts/otp_smoke_test.sh sends the same query)
   POST {settings.otp_base_url}/otp/gtfs/v1   (inside compose the host is `otp`, e.g. http://otp:8080), JSON body {"query": "..."}.
@@ -31,7 +31,7 @@ BUILT
   NoRouteFoundError    OTP returned zero itineraries (-> HTTP 422 in route_builder / the router).
   RoutingUnavailableError  connection refused, timeout, 4xx/5xx, a non-JSON body or a GraphQL `errors` entry (-> HTTP 502).
   decode_polyline(encoded) -> list[(lng, lat)]
-                       hand-written Google polyline decoder (checked with Google's example and real OTP legs).
+                       Google polyline decoder implemented in this module (checked with Google's example and real OTP legs).
   get_leg(from_lat, from_lng, to_lat, to_lng, depart_at) -> LegResult
       1. departure = depart_at.astimezone(ZoneInfo("America/New_York")).isoformat(timespec="seconds"). Pass a timezone-AWARE
          datetime: astimezone() on a naive one assumes the machine's own zone (UTC in the container).
@@ -44,9 +44,9 @@ BUILT
          "Destination"; route_builder may replace them with place titles. Geometry is every leg's decoded path, concatenated
          (adjacent legs repeat their shared point, which is harmless for drawing).
       4. Returns LegResult(duration_seconds=round(itinerary duration), geometry, steps).
-  Checked Nov 25 (Met -> Brooklyn Bridge Park, noon): 3442 s, 332 points, steps WALK 1056 s, SUBWAY C 1440 s, WALK 946 s; a start
+  Checked (Met -> Brooklyn Bridge Park, noon): 3442 s, 332 points, steps WALK 1056 s, SUBWAY C 1440 s, WALK 946 s; a start
   point near Cape Cod -> NoRouteFoundError; with the otp container stopped -> RoutingUnavailableError.
-  Itinerary choice (bug found Dec 1): OTP's list is NOT sorted best-first. For Upper West Side -> Harlem at noon it returned a 90 min
+  Itinerary choice: OTP's list is NOT sorted best-first. For Upper West Side -> Harlem at noon it returned a 90 min
   walk-only itinerary FIRST and the 47 min subway options after it, so `first: 1` produced walking-only legs. Asking for 5 costs no
   extra time (0.2-0.8 s) and taking the minimum duration fixes it; a short hop still comes out as a walk because walking really is
   the fastest there.

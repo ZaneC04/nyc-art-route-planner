@@ -1,6 +1,6 @@
 """backend/app/models/route_stop.py: `route_stops` table (places in a route, in order).
 
-STATUS: BUILT (Nov 17). Table created by migration 3630a67b3ab6; filled by POST /routes (Nov 22).
+STATUS: BUILT. Table created by migration 3630a67b3ab6; filled by POST /routes.
 
 class `RouteStop(Base)`, __tablename__ = "route_stops"
     route_id       FK -> routes.route_id, ON DELETE CASCADE      } composite PRIMARY KEY

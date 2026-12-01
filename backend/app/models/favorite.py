@@ -1,6 +1,6 @@
 """backend/app/models/favorite.py: `favorites` table (a user's saved places).
 
-STATUS: BUILT (Nov 17). Table created by migration 3630a67b3ab6; used by routers/favorites.py (Nov 21).
+STATUS: BUILT. Table created by migration 3630a67b3ab6; used by routers/favorites.py.
 
 class `Favorite(Base)`, __tablename__ = "favorites"
     favorite_id integer, primary key (surrogate key, kept by decision; see docs/decisions.md)

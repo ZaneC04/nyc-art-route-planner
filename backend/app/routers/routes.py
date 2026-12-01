@@ -3,7 +3,7 @@
 router = APIRouter(prefix="/routes", tags=["routes"])
 Login required on every endpoint (Depends(get_current_user)).
 
-STATUS: BUILT (Nov 26). Both endpoints were checked live: 201 with 3 stops and 2 legs (total = travel + visits), GET own route 200,
+STATUS: BUILT. Both endpoints were checked live: 201 with 3 stops and 2 legs (total = travel + visits), GET own route 200,
 another user's route 404, unknown route 404, unknown place 404, date outside the feed window 422, duplicate ids / 1 place 422,
 no token 401, and OTP stopped 502. Test users and routes were deleted afterwards. The NoRouteFoundError -> 422 branch was not
 triggered (no easy real input); it is a one-line mapping like the others.

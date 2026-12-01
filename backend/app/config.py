@@ -1,10 +1,9 @@
 """backend/app/config.py: typed settings loaded from environment variables.
 
-STATUS: BUILT (Nov 16).
+STATUS: BUILT.
 
-Express comparison: `require("dotenv").config()` + reading process.env, but with types and
-validation. If a required variable is missing or invalid, the app fails at startup with a clear
-error instead of failing mysteriously later.
+Typed settings read from the environment (and `.env`). If a required variable is missing or invalid, the app
+fails at startup with a clear error instead of failing later.
 
 WHAT IT CONTAINS
   `Settings(BaseSettings)` (pydantic-settings) with one field per variable in .env.example

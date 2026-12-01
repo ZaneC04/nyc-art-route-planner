@@ -1,6 +1,6 @@
 """backend/app/models/user.py: `users` table.
 
-STATUS: BUILT (Nov 16). Table created by migration 3630a67b3ab6; no rows until /auth/register exists.
+STATUS: BUILT. Table created by migration 3630a67b3ab6; no rows until /auth/register exists.
 
 Models are Python classes that map to DB tables (SQLAlchemy 2.0 `Mapped[]` + `mapped_column`).
 

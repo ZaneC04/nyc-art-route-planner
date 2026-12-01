@@ -1,6 +1,6 @@
 """backend/app/models/place.py: `places` table (the art on the map).
 
-STATUS: BUILT (Nov 16). Filled by `python -m ingest.run_ingest`: 765 permanent art places (Nov 18).
+STATUS: BUILT. Filled by `python -m ingest.run_ingest`: 765 permanent art places.
 
 One row per artwork. Written ONLY by the ingestion scripts (backend/ingest/); the API only reads it.
 
@@ -22,7 +22,7 @@ class `Place(Base)`, __tablename__ = "places"
 Constraints / indexes (all in migration 3630a67b3ab6):
     UNIQUE (source, source_id)  `uq_places_source_source_id`: lets ingestion upsert, so re-runs never duplicate
     GiST index on geom          `idx_places_geom`: created automatically by GeoAlchemy2 (spatial_index defaults to
-                                True). Don't add it by hand in a migration or it is created twice and fails.
+                                True). Do not add it manually in a migration or it is created twice and fails.
 
 "On view now" rule (applied at QUERY time in services/places_query.py, not at ingest):
     NOT is_temporary  OR  (installed_on <= today AND (removed_on IS NULL OR removed_on >= today))

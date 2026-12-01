@@ -1,11 +1,10 @@
 """backend/app/schemas/auth.py: request/response shapes for /auth.
 
 Schemas are Pydantic classes. They validate incoming JSON and shape outgoing JSON
-(Express comparison: Joi/Zod validation + deciding which fields `res.json()` includes).
 Models = what is stored in the DB. Schemas = what crosses the HTTP boundary.
-A bad request body automatically returns 422 with details; you don't write that code.
+A bad request body automatically returns 422 with details; no handler code is needed for that.
 
-STATUS: BUILT (Nov 24). Checked by hand with valid and invalid bodies and a stand-in User object.
+STATUS: BUILT. Checked manually with valid and invalid bodies and a stand-in User object.
 
 BUILT (all `BaseModel` subclasses)
   RegisterRequest   { email: EmailStr, password: str = Field(min_length=8, max_length=72) }

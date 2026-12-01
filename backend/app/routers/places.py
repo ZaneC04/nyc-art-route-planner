@@ -1,6 +1,6 @@
 """backend/app/routers/places.py: browse art on the map. Public (no login needed).
 
-STATUS: BUILT (Nov 19). Registered in main.py. Try it at http://localhost:8000/docs.
+STATUS: BUILT. Registered in main.py. Try it at http://localhost:8000/docs.
 
 router = APIRouter(prefix="/places", tags=["places"])
 
@@ -24,7 +24,7 @@ GET /places/{place_id}
     404     : {"detail": "Place not found"}
     422     : automatic when place_id isn't an integer.
 
-Checked Nov 19 against the running server: radius 500 around the Met -> 9 places nearest first (207, 217, 222 m ...);
+Checked against the running server: radius 500 around the Met -> 9 places nearest first (207, 217, 222 m ...);
 near=hello / one number / 999,999 -> 422; radius=0 / 99999 -> 422; limit=2 -> 2 places; /places/999999 -> 404.
 """
 

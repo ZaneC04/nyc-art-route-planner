@@ -1,19 +1,18 @@
 """backend/ingest/run_ingest.py: command-line entry point for loading art data into the `places` table.
 
-STATUS: BUILT for the inventory (Nov 18). The temporary-art source and the `--source` option are STRETCH.
+STATUS: BUILT for the inventory. The temporary-art source and the `--source` option are STRETCH.
 
 Run (from the project root):
     docker compose exec api python -m ingest.run_ingest
     docker compose exec api python -m ingest.run_ingest --file-inventory /data/raw/other.csv
-(Express comparison: a one-off seed script, like `node seed.js`.)
 
 WHAT IT DOES
   - argparse option `--file-inventory` (default /data/raw/public_art_inventory.csv: compose mounts ./data at /data).
-  - If the CSV is missing: prints a message telling you to run scripts/download_data.sh and exits with code 1.
+  - If the CSV is missing: prints a message pointing to scripts/download_data.sh and exits with code 1.
   - Opens a session (SessionLocal), calls ingest.inventory.load(), always closes the session (try/finally) and prints
     the summary, e.g. "780 read, 0 inserted, 766 updated, 14 skipped". Exit code 0 on success.
   - Safe to run repeatedly: loads are upserts on (source, source_id).
-The app only ever queries OUR database, never the NYC Open Data sources directly.
+The app only ever queries its own database, never the NYC Open Data sources directly.
 
 STRETCH (not built): `--source inventory|temporary|all` and `--file-temporary`, calling ingest.temporary_art.load();
 add an "inventory:" prefix to the summary line when a second source exists; percent_for_art (needs geocoding) and met.

@@ -3,7 +3,8 @@
 Same function signature and return type as otp_client.get_leg(), so route_builder can swap
 between them with settings.routing_mode and nothing else changes.
 
-ONLY BUILD THIS IF THE OTP SPIKE FAILS on Nov 20 (see docs/SCHEDULE.md). Until then it stays a stub.
+NOT BUILT, and not needed so far: OpenTripPlanner works (see docs/decisions.md). This stub outlines the planned fallback
+should OTP ever be unavailable.
 
 TO BUILD
   get_leg(from_lat, from_lng, to_lat, to_lng, depart_at) -> LegResult   (same shape as otp_client)

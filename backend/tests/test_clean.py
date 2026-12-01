@@ -1,9 +1,8 @@
-"""STRETCH (decided Nov 18): writing these as real pytest tests is deferred; this file is the written-down outline.
+"""STRETCH: these cases are written down as an outline; they are not yet implemented as pytest tests.
 backend/tests/test_clean.py: unit tests for ingest/clean.py (pure functions: no DB, no network, no fixtures).
 
-Each case below is one we ran by hand while writing the function on Nov 18, now written down so they run
+Each case below was checked manually against the function and is written down so it can run
 automatically. Run:  docker compose exec api python -m pytest tests/test_clean.py -v
-(Express comparison: a Jest file using test.each([...]).)
 
 TO BUILD with @pytest.mark.parametrize("value, expected", [...]): one test function per helper, one row per case.
 Parametrize = run the same test body once for every row, and show each row as its own pass/fail.
@@ -25,8 +24,8 @@ Parametrize = run the same test body once for every row, and show each row as it
       ("  Jane ", " ", "Doe") -> "Jane Doe" | (None, None, "Doe") -> "Doe"
       (None, None, None) -> None | ("NULL", "NULL", "NULL") -> None | ("", "", "") -> None
 
-  normalize_borough / make_source_id / parse_date: cases are listed in tests/test_ingest.py; move them here
-  when you write each function.
+  normalize_borough / make_source_id / parse_date: cases are listed in tests/test_ingest.py; they move here
+  when each function gets its tests.
 
   Real-data check (not a unit test; keep as a small script or a test marked to skip when the CSV is absent):
       all 780 rows of data/raw/public_art_inventory.csv -> 766 parse_coord results, 14 None.

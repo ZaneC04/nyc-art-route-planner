@@ -1,6 +1,6 @@
 """backend/ingest/inventory.py: load the NYC Public Design Commission Outdoor Public Art Inventory into `places`.
 
-STATUS: BUILT (Nov 18). Result of the first load: 780 read, 765 inserted, 1 updated, 14 skipped.
+STATUS: BUILT. Result of the first load: 780 read, 765 inserted, 1 updated, 14 skipped.
 Re-running: 0 inserted, 766 updated, 14 skipped, and the table stays at 765 rows.
 
 Source : https://data.cityofnewyork.us/d/2pg3-gcaa   (local copy: data/raw/public_art_inventory.csv,

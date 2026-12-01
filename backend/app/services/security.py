@@ -1,9 +1,8 @@
 """backend/app/services/security.py: password hashing and JWT helpers. Pure functions, no DB.
 
-Express comparison: the `bcrypt` and `jsonwebtoken` calls you'd normally scatter in route handlers,
-collected in one place so they are easy to test.
+The bcrypt and JWT calls are collected in one place so they are easy to test.
 
-STATUS: BUILT (Nov 24). All four functions and the exception are checked by hand.
+STATUS: BUILT. All four functions and the exception are checked manually.
 
 BUILT
   hash_password(password: str) -> str
