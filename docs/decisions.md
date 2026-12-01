@@ -150,3 +150,42 @@ and no logout endpoint in the MVP (the frontend just forgets the token).
   `places_query.favorite_places()`. The user id always comes from the token, never from the URL or body.
 - CORS: only `CORS_ORIGINS` (the React dev server, `http://localhost:5173`) may read responses; `allow_credentials=False` because tokens travel in the `Authorization` header.
 - Auth responses: register and login failures never say which part was wrong (login uses one 401 for unknown email and wrong password).
+
+## 2026-11-26: Routes API details
+- `GET /routes/{route_id}` filters by route_id AND user_id in one query, so a missing route and someone else's route both return 404 (not 403).
+- The response timeline (arrive_at / depart_at) is recomputed from `routes.start_time`, visit minutes and leg durations instead of being stored.
+- `travel_minutes` is `round(sum(leg seconds) / 60)` in both `build_route` and `route_to_out`; an earlier `// 60` in the router gave a 1-minute mismatch with `total_minutes`.
+- Error mapping: PlaceNotFoundError 404, StartTimeOutOfRangeError 422, NoRouteFoundError 422, RoutingUnavailableError 502.
+
+## 2026-12-01: BUG FIX: routes came back walking-only (pick the fastest of 5 OTP itineraries, not the first of 1)
+
+**Issue.** Routes built in the browser showed a single "Walk to Destination" step for some legs, with long walking times (for example an
+86-90 min walk) even though a subway trip existed. Totals were inflated (a 3-stop route showed 220 min).
+
+**Root cause.** `services/otp_client.py` asked OTP for `first: 1` itinerary and used it. OTP's `planConnection` does NOT return the best
+itinerary first. For 307th Infantry Memorial Grove -> 369th Infantry Regiment Memorial at noon the list was: 90 min walk-only FIRST, then
+47-52 min trips with a subway leg. The original design (and the docstring) wrongly assumed "the first itinerary is the best one".
+It only affects some pairs (1 of the 6 pairs tried), which is why most routes looked fine.
+
+**Fix.** Two edits in `otp_client.py`: the query asks for `first: 5`, and `get_leg` picks
+`min(edges, key=lambda e: e["node"]["duration"])` (the fastest itinerary). A short hop between nearby places still comes out as a walk,
+because walking really is the fastest option there. Asking for 5 costs no extra time (0.16-0.8 s per call, same as 1).
+The first version of the fix used `key=lambda e: e["node"]` (the whole dict), which raised
+`TypeError: '<' not supported between instances of 'dict' and 'dict'`; it was caught by testing before it reached the API.
+
+**How it was found and tested** (all by hand against the live Docker stack, no automated suite yet):
+1. Reproduced against OTP directly (GraphQL, `first: 5`) for the same pair at 12:00, 13:43 and 23:30: the 90 min walk-only itinerary was
+   listed first every time, with 45-52 min subway itineraries after it. The Bronx -> 307th Grove pair had a subway trip first (no bug).
+2. Compared `first: 1` and `first: 5` on 6 place pairs: same latency, and the minimum duration was equal or better (one pair 63 -> 62 min).
+3. After the fix, called `get_leg` inside the `api` container for 4 pairs at 12:00 New York time: the problem pair became a 48 min trip
+   (walk 20, subway line 3 for 16, walk 12); Bronx -> 307th Grove stayed 43 min (A train); Brooklyn -> Midtown 32 min (subway);
+   two points about 300 m apart stayed a 6 min walk (correct).
+4. Built the same 3-place route through the real `POST /routes`: 201, total 220 -> 178 min, `total_minutes == travel_minutes + visit minutes`,
+   leg 2 went from an 86 min walk to a 44 min subway trip. The test route was deleted afterwards.
+5. Checked by hand in the browser (the walk, subway, walk steps show under each leg).
+Routes saved before the fix keep their old slow legs (they are stored in the database); building them again gives the new result.
+
+**Gaps / future work.**
+- STRETCH: an automated regression test. A pytest with a mocked OTP response whose `edges` list has a slow walk first, asserting that
+  `get_leg` returns the fastest. (The automated suite is already a stretch item, see 2026-11-18.)
+- STRETCH: a "walk only vs subway" toggle and bus routes. Only the subway GTFS feed is loaded, so bus is not possible yet.

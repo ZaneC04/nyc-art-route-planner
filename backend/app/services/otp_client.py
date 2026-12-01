@@ -14,7 +14,7 @@ VERIFIED ON NOV 23 (against the live OTP 2.10.0 service; scripts/otp_smoke_test.
           origin: {location:{coordinate:{latitude: <lat>, longitude: <lng>}}}
           destination: {location:{coordinate:{latitude: <lat>, longitude: <lng>}}}
           dateTime: {earliestDeparture: "<iso8601 with offset>"}
-          first: 1
+          first: 5      <- NOT 1: see "Itinerary choice" below
         ) { edges { node { start end duration
             legs { mode duration distance from{name lat lon} to{name lat lon} route{shortName}
                    legGeometry{points} steps{relativeDirection streetName distance} } } } } }
@@ -37,7 +37,8 @@ BUILT
          datetime: astimezone() on a naive one assumes the machine's own zone (UTC in the container).
       2. POST settings.otp_base_url + "/otp/gtfs/v1" with json={"query": QUERY, "variables": ...} and timeout=15; raise_for_status();
          response.json(). httpx.HTTPError and ValueError both become RoutingUnavailableError, as does a body containing "errors".
-      3. Zero edges -> NoRouteFoundError. Otherwise the first itinerary: ONE step per OTP leg (OTP gives subway legs no steps and
+      3. Zero edges -> NoRouteFoundError. Otherwise the FASTEST of the (up to 5) itineraries, min(edges, key=duration) (see "Itinerary
+         choice" below): ONE step per OTP leg (OTP gives subway legs no steps and
          walking legs many street steps), mode WALK or SUBWAY, line = route.shortName, instruction "Walk to <name>" or
          "Take the <line> from <A> to <B>", duration and distance rounded to ints. OTP names the trip ends "Origin" and
          "Destination"; route_builder may replace them with place titles. Geometry is every leg's decoded path, concatenated
@@ -45,6 +46,10 @@ BUILT
       4. Returns LegResult(duration_seconds=round(itinerary duration), geometry, steps).
   Checked Nov 25 (Met -> Brooklyn Bridge Park, noon): 3442 s, 332 points, steps WALK 1056 s, SUBWAY C 1440 s, WALK 946 s; a start
   point near Cape Cod -> NoRouteFoundError; with the otp container stopped -> RoutingUnavailableError.
+  Itinerary choice (bug found Dec 1): OTP's list is NOT sorted best-first. For Upper West Side -> Harlem at noon it returned a 90 min
+  walk-only itinerary FIRST and the 47 min subway options after it, so `first: 1` produced walking-only legs. Asking for 5 costs no
+  extra time (0.2-0.8 s) and taking the minimum duration fixes it; a short hop still comes out as a walk because walking really is
+  the fastest there.
   Not handled here: the GTFS feed window. An out-of-window date returns a long WALK-only itinerary and no error, so route_builder
   (or the router) must reject start times outside 2026-11-01 .. 2027-05-15.
 """
@@ -55,7 +60,7 @@ from datetime import datetime
 from app.config import settings
 
 QUERY = """query Plan($origin: PlanLabeledLocationInput!, $destination: PlanLabeledLocationInput!, $dateTime: PlanDateTimeInput!) {
-  planConnection(origin: $origin, destination: $destination, dateTime: $dateTime, first: 1) {
+  planConnection(origin: $origin, destination: $destination, dateTime: $dateTime, first: 5) {
     edges { node { duration legs { mode duration distance from { name } to { name } route { shortName } legGeometry { points } } } }
   }
 }"""
@@ -125,7 +130,8 @@ def get_leg(from_lat, from_lng, to_lat, to_lng, depart_at: datetime) -> LegResul
     edges = body["data"]["planConnection"]["edges"]
     if len(edges) < 1:
         raise NoRouteFoundError()
-    node = edges[0]['node']
+    best = min(edges, key=lambda e: e['node']['duration'])
+    node = best['node']
     steps = []
     geometry = []
 
